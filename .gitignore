@@ -1,0 +1,8 @@
+node_modules
+.wxt
+.output
+dist
+web-ext.config.ts
+*.zip
+e2e/screens
+test-results

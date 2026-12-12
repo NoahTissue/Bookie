@@ -1,0 +1,163 @@
+@import "tailwindcss" source(none);
+@import "./basecoat.css";
+
+@source ".";
+@source "../entrypoints/popup";
+
+@font-face {
+  font-family: "Bookie Parkinsans";
+  src: url("/parkinsans-bookie.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+
+/* Bookie tokens (DESIGN.md) are written on <html> at runtime by useAppliedTheme() in hooks.ts, together with
+   the Basecoat/shadcn names they map to. These are the pre-hydration defaults. */
+:root {
+  --bk-zoom: 1.2;
+  --bk-viewport-height: calc(100vh / var(--bk-zoom));
+  zoom: var(--bk-zoom);
+  --bk-bg: #F3F3F1; --bk-surface: #FFFFFF; --bk-surface-2: #EFF0F3; --bk-border: #C3C8D1;
+  --bk-text: #151820; --bk-muted: #505763; --bk-accent: #2563EB; --bk-accent-text: #FFFFFF;
+  --bk-highlight: #F2B200; --bk-highlight-text: #1A1917; --bk-danger: #C4262E; --bk-success: #15803D; --bk-radius: 8px;
+  --bk-font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
+  --bk-elev: 0 16px 40px -8px rgba(0, 0, 0, .22);
+  --bk-spring: linear(0, .118 4.7%, .625 14.4%, .902, 1.008 26.1%, 1.064 32.1%, 1.07 36%, 1.015 53.4%, .995 71.2%, 1);
+  --bk-accent-soft: color-mix(in srgb, var(--bk-accent) 12%, transparent);
+}
+
+.bk-wordmark { font-family: "Bookie Parkinsans", var(--bk-font); font-weight: 700; }
+/* Chrome sizes the action popup from its content. Reserve the full height before the app mounts. */
+.bk-popup-root { width: 420px; max-width: 100%; min-height: 500px; }
+.bk-popup { height: min(500px, var(--bk-viewport-height)); }
+html:has(.bk-popup-root) { overflow: hidden; }
+/* First run in dark mode, before anything is cached: Charcoal. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bk-bg: #151412; --bk-surface: #211F1D; --bk-surface-2: #2C2925; --bk-border: #4B4540;
+    --bk-text: #F5F2EE; --bk-muted: #C2BCB3; --bk-accent: #72A4FF; --bk-accent-text: #0C1526;
+    --bk-highlight: #F0BE45; --bk-danger: #FF8A84; --bk-success: #63CF8E;
+    color-scheme: dark;
+  }
+}
+/* Same mapping as basecoatVars() in features/themes/css.ts, so the first paint already uses
+   Bookie colors instead of Basecoat's near-black defaults (which then visibly fade). */
+html:root {
+  --background: var(--bk-bg); --foreground: var(--bk-text);
+  --card: var(--bk-surface); --card-foreground: var(--bk-text);
+  --popover: var(--bk-surface); --popover-foreground: var(--bk-text);
+  --primary: var(--bk-accent); --primary-foreground: var(--bk-accent-text);
+  --secondary: var(--bk-surface-2); --secondary-foreground: var(--bk-text);
+  --muted: var(--bk-surface-2); --muted-foreground: var(--bk-muted);
+  --accent: var(--bk-surface-2); --accent-foreground: var(--bk-text);
+  --destructive: var(--bk-danger); --border: var(--bk-border); --input: var(--bk-border);
+  --ring: var(--bk-accent); --radius: var(--bk-radius);
+}
+
+/* Per-feature icon colors: the same hues as features/themes/hues.ts. */
+[data-f="today"], [data-f="agenda"], [data-f="week"] { --f: #2F7BF6; }
+[data-f="grades"] { --f: #059669; }
+[data-f="focus"] { --f: #EA580C; }
+[data-f="notes"] { --f: #8B5CF6; }
+[data-f="themes"] { --f: #D6409F; }
+[data-f="streak"] { --f: #B7791F; }
+[data-f] .bk-icon { color: var(--f); }
+
+@theme inline {
+  --color-bk-bg: var(--bk-bg);
+  --color-bk-surface: var(--bk-surface);
+  --color-bk-surface-2: var(--bk-surface-2);
+  --color-bk-border: var(--bk-border);
+  --color-bk-text: var(--bk-text);
+  --color-bk-muted: var(--bk-muted);
+  --color-bk-accent: var(--bk-accent);
+  --color-bk-accent-text: var(--bk-accent-text);
+  --color-bk-accent-soft: var(--bk-accent-soft);
+  --color-bk-highlight: var(--bk-highlight);
+  --color-bk-danger: var(--bk-danger);
+  --color-bk-success: var(--bk-success);
+  --font-sans: var(--bk-font);
+  --radius-card: calc(var(--bk-radius) + 4px);
+}
+
+@layer base {
+  /* rem stays 16px so Tailwind's spacing and text sizes mean what they say; body text is 14px. */
+  html { background-color: var(--bk-bg); color: var(--bk-text); font-family: var(--bk-font); font-size: 16px; -webkit-font-smoothing: antialiased; }
+  body { margin: 0; font-size: 14px; }
+  :focus-visible { outline: 2px solid var(--bk-accent); outline-offset: 2px; }
+  h1, h2, h3 { font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; }
+  }
+}
+
+@layer components {
+  /* DESIGN.md: 12px cards, 8px controls, hairline rows, no vertical color bars. */
+  .card { border-radius: calc(var(--bk-radius) + 4px); border: 1px solid var(--bk-border); box-shadow: none; }
+  /* Bookie cards pad themselves (p-3…p-5); drop Basecoat's header/section child padding. */
+  .card > :where(section, div, header, footer) { padding-inline: 0; }
+  .btn { border-radius: var(--bk-radius); font-weight: 500; }
+  .btn[data-variant='outline'] { background-color: var(--bk-surface-2); }
+  .badge { border-radius: 9999px; font-variant-numeric: tabular-nums; }
+  /* 38px controls (32px small). Tailwind height utilities still win where a row needs less. */
+  .btn:not([data-size]), .btn[data-size='default'] { height: 38px; padding-inline: 14px; }
+  .btn[data-size='icon'] { width: 38px; height: 38px; }
+  .input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), .select { height: 38px; font-size: 14px; }
+  .input[type='checkbox']:not([role='switch']) { width: 18px; height: 18px; border-radius: 6px; transition: transform 150ms, background-color 150ms; }
+  .input[type='checkbox']:not([role='switch']):active { transform: scale(.88); }
+  /* An accent underline slides to the selected tab: --n tabs, --i selected. */
+  .bk-tabs { position: relative; display: flex; border-bottom: 1px solid var(--bk-border); }
+  .bk-tabs::before { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; margin: 0 12px; width: calc(100% / var(--n, 1) - 24px);
+    border-radius: 2px; background: var(--bk-accent); transform: translateX(calc(var(--i, 0) * (100% + 24px))); transition: transform 260ms var(--bk-spring); }
+  .bk-tabs > button { flex: 1; min-width: 0; height: 38px; font-size: 13px; font-weight: 500; color: var(--bk-muted); cursor: pointer; transition: color 150ms; }
+  .bk-tabs > button:hover, .bk-tabs > button[aria-selected="true"] { color: var(--bk-text); }
+
+  /* A course is a small dot and its short code. */
+  .bk-dot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--c-dot, var(--bk-muted)); }
+  .course-tag { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 200px; }
+
+  /* Things-style to-do sections. */
+  .sec-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 6px; border-bottom: 1px solid var(--bk-border); font-size: 14px; font-weight: 600; text-align: left; }
+  .day-head { margin-top: 12px; padding: 0 6px; font-size: 12px; color: var(--bk-muted); }
+  .task-rows { display: flex; flex-direction: column; }
+  .quick { display: flex; align-items: center; gap: 12px; min-height: 42px; padding: 0 7px; border-radius: var(--bk-radius); color: var(--bk-muted); }
+  .quick input { flex: 1; min-width: 0; height: 40px; outline: 0; background: transparent; color: var(--bk-text); }
+  .quick input::placeholder { color: var(--bk-muted); }
+  .quick:focus-within { box-shadow: inset 0 0 0 2px var(--bk-accent); }
+
+  /* Week planner: tonal time blocks, today's date, and a "now" line. */
+  .time-block { border-radius: 6px; padding: 6px 8px; font-size: 12px; background: var(--c-bg, var(--bk-surface-2)); color: var(--c-ink, var(--bk-text)); }
+  .time-block .btn { color: inherit; }
+  .time-block .input, .time-block .select { color: var(--bk-text); background-color: var(--bk-surface); }
+  .time-block .btn[data-variant='outline'] { color: var(--bk-text); }
+  .today-date { display: inline-grid; place-items: center; min-width: 20px; height: 20px; border-radius: 9999px; background: var(--bk-accent); color: var(--bk-accent-text); }
+  .now-line { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--bk-accent); }
+  .now-line::after { content: ""; flex: 1; height: 1px; background: var(--bk-accent); }
+
+  .bk-bounce { animation: bk-check 360ms cubic-bezier(.34, 1.56, .64, 1); }
+  .bk-pulse { animation: bk-pulse 2.4s ease-in-out infinite; }
+  .bk-enter, .bk-view > header, .bk-view :is(.card, .rounded-card):nth-child(-n + 8) {
+    animation: var(--bk-motion, none) 180ms cubic-bezier(.25, 0, .3, 1);
+  }
+  .bk-sparkle { position: absolute; inset: 0; pointer-events: none; }
+  .bk-sparkle i { position: absolute; left: calc(50% - 2px); top: calc(50% - 2px); width: 4px; height: 4px; border-radius: 50%; background: var(--bk-highlight);
+    opacity: 0; animation: bk-spark 800ms cubic-bezier(.2, .7, .3, 1) 250ms both; }
+  .bk-sparkle i:nth-child(1) { --a: 0deg } .bk-sparkle i:nth-child(2) { --a: 60deg } .bk-sparkle i:nth-child(3) { --a: 120deg }
+  .bk-sparkle i:nth-child(4) { --a: 180deg } .bk-sparkle i:nth-child(5) { --a: 240deg } .bk-sparkle i:nth-child(6) { --a: 300deg }
+
+  .md p { margin: 0 0 8px } .md h2 { font-size: 16px; margin: 12px 0 4px } .md h3, .md h4 { font-size: 14px; margin: 10px 0 4px }
+  .md ul, .md ol { margin: 0 0 8px; padding-left: 20px; list-style: revert } .md code { background: var(--bk-surface-2); padding: 1px 4px; border-radius: 4px }
+  .md pre { background: var(--bk-surface-2); padding: 12px; border-radius: var(--bk-radius); overflow: auto } .md blockquote { background: var(--bk-surface-2); padding: 8px 12px; border-radius: var(--bk-radius); color: var(--bk-muted) }
+  .md mark { background: color-mix(in srgb, var(--bk-highlight) 60%, transparent); color: inherit } .md a { color: var(--bk-accent); text-decoration: underline }
+  .bk-spark { color: var(--bk-muted) } .bk-spark-up { color: var(--bk-success) } .bk-spark-down { color: var(--bk-danger) }
+}
+
+@keyframes bk-check { 0% { transform: scale(.7) } 60% { transform: scale(1.22) } }
+@keyframes slide { from { opacity: .65; translate: 0 6px } }
+@keyframes pop { from { opacity: .65; scale: .98 } }
+@keyframes bk-pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent } 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--bk-accent) 24%, transparent) } }
+@keyframes bk-spark {
+  0% { opacity: 0; transform: rotate(var(--a)) translateY(-16px) scale(.4) }
+  35% { opacity: 1 }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-30px) scale(.6) }
+}

@@ -1,0 +1,48 @@
+/* Canvas Calendar uses FullCalendar for the grid and a separate agenda view.
+   The theme engine sets this token only while Canvas theming is enabled. */
+@container style(--bk-calendar-theme: on) {
+  :is(#calendar-app, #calendar-drag-and-drop-container) :is(.fc-view-container, .fc-body, .fc-popover, .agenda-wrapper, .scheduler-content),
+  #minical,
+  .event-details {
+    background-color: var(--bk-card-bg) !important;
+    color: var(--bk-text) !important;
+    border-color: var(--bk-border) !important;
+  }
+
+  :is(#calendar-app, #calendar-drag-and-drop-container, #minical) :is(.fc-axis, .fc-day-number, .fc-list-heading td),
+  .event-details :is(.event-details-timestring, .event-details-actual-context),
+  #undated-events .undated_event_title {
+    color: var(--bk-muted) !important;
+    border-color: var(--bk-border) !important;
+  }
+
+  :is(#calendar-app, #calendar-drag-and-drop-container, #minical) :is(.fc-divider, .agenda-today, .fc-list-heading td),
+  #minical :is(.fc-header, .fc-bg .fc-state-highlight) {
+    background-color: var(--bk-surface-2) !important;
+  }
+
+  /* Canvas assigns course colors to event borders and icons. Theme the tile and its label. */
+  :is(#calendar-app, #calendar-drag-and-drop-container) .fc-event {
+    background-color: var(--bk-surface-2) !important;
+    color: var(--bk-text) !important;
+  }
+
+  :is(#calendar-app, #calendar-drag-and-drop-container) .fc-event :is(.fc-time, .fc-title, .fc-event-title),
+  #calendar-app .agenda-event__title {
+    color: var(--bk-text) !important;
+  }
+
+  #minical :is(.fc-toolbar, .fc-header) h2,
+  #minical .fc-content-skeleton .fc-state-highlight {
+    color: var(--bk-text) !important;
+  }
+
+  .event-details :is(.event-details-header, .event-details-content),
+  #calendar-app .agenda-day {
+    border-color: var(--bk-border) !important;
+  }
+
+  #calendar-app .calendar-nowline {
+    background-color: var(--bk-highlight) !important;
+  }
+}

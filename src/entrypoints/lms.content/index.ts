@@ -1,0 +1,181 @@
+import { ADAPTERS, detectPlatform, platformFromHost } from '../../adapters/detect';
+import { BUILTIN_MATCHES, isBuiltInHost } from '../../core/matches';
+import {
+  completionLogItem,
+  customDomainsItem,
+  lmsTaskStateItem,
+  personalTasksItem,
+  recordGrades,
+  saveSnapshot,
+  snapshotsItem,
+} from '../../core/storage';
+import type { LmsSnapshot, Platform } from '../../core/types';
+import { shouldSuspend } from '../../features/quiz/safe-mode';
+import { createSafeModeWatcher } from '../../features/quiz/watcher';
+import { ThemeEngine } from '../../features/themes/engine';
+import { loadAllTasks } from '../../features/todo/actions';
+import { clearCardDecorations, decorateCards } from '../../ui/card-badges';
+import { createShell, type Shell } from '../../ui/shell';
+
+const CACHE_TTL = 5 * 60_000;
+
+export default defineContentScript({
+  matches: BUILTIN_MATCHES,
+  runAt: 'document_start',
+  // Top frame only: quiz iframes and LTI tools are never touched.
+  allFrames: false,
+
+  async main(ctx) {
+    const url = new URL(location.href);
+    const origin = url.origin;
+
+    // 1. Platform: host rules first (sync), then custom domains. On a domain the user
+    // added, their explicit choice beats the host-name guess (learn.school.edu may be Canvas).
+    let override: Platform | undefined;
+    let platform: Platform | null = platformFromHost(url.hostname);
+    if (!isBuiltInHost(url.hostname)) {
+      const custom = (await customDomainsItem.getValue()).find((d) => d.origin === origin);
+      if (custom && custom.platform !== 'auto') platform = override = custom.platform;
+      // Registered script for a domain the user has since removed.
+      else if (!custom && !platform) return;
+    }
+
+    // 2. Quiz Safe Mode, before anything renders.
+    let suspended = shouldSuspend(url, platform ?? undefined);
+    const engine = new ThemeEngine(platform);
+    engine.suspend(suspended);
+    await engine.start();
+    ctx.onInvalidated(() => engine.stop());
+
+    await domReady();
+    if (!ctx.isValid) return;
+    platform ??= detectPlatform(url, document, override);
+    if (!platform) {
+      engine.stop();
+      return;
+    }
+    const lms: Platform = platform;
+    const adapter = ADAPTERS[lms];
+    engine.setPlatform(lms); // may have come from the DOM fingerprint just now
+    suspended = shouldSuspend(location.href, lms, document);
+    engine.suspend(suspended);
+    await engine.refresh(); // move the theme <style> into <head>, now that it exists
+
+    // 3. UI shell. It only exists outside Safe Mode.
+    let shell: Shell | null = null;
+    const courseIdFromUrl = () => {
+      const m = /\/courses\/(\d+)|\/d2l\/home\/(\d+)|[?&]id=(\d+)|\/ultra\/courses\/(_\d+_\d+)|\/c\/([\w-]{6,})/.exec(location.pathname + location.search);
+      return m ? (m.slice(1).find(Boolean) ?? null) : null;
+    };
+    const ensureShell = () => {
+      if (shell || suspended) return;
+      shell = createShell({ adapter, origin, engine, courseIdFromUrl });
+      document.documentElement.append(shell.host);
+      void refreshData();
+    };
+
+    let snapshot: LmsSnapshot | undefined;
+    const refreshData = async () => {
+      if (suspended) return;
+      const [snaps, tasks, completionLog] = await Promise.all([snapshotsItem.getValue(), loadAllTasks(), completionLogItem.getValue()]);
+      snapshot = snaps[origin];
+      shell?.setData({ courses: snapshot?.courses ?? [], tasks, completionLog });
+      decorate();
+    };
+
+    const decorate = () => {
+      if (suspended || !snapshot) return;
+      try {
+        decorateCards(adapter, snapshot.courses, engine.currentSettings, engine);
+      } catch (e) {
+        // An unfamiliar school theme must never break the page or the sidebar.
+        console.debug('[Bookie] could not decorate course cards', e);
+      }
+    };
+
+    // 4. Pull fresh LMS data when idle, at most every 5 minutes per origin.
+    let inFlight: AbortController | null = null;
+    const sync = async () => {
+      if (suspended || inFlight || !ctx.isValid) return;
+      const ac = (inFlight = new AbortController());
+      try {
+        const prev = (await snapshotsItem.getValue())[origin];
+        if (prev && Date.now() - prev.fetchedAt < CACHE_TTL && prev.courses.length) return;
+        const data = await adapter.load({ origin, root: document, now: Date.now(), signal: ac.signal });
+        // An aborted load may have fallen back to scraping the exam page: discard it.
+        if (ac.signal.aborted || !ctx.isValid || (!data.courses.length && !data.tasks.length && prev)) return;
+        await saveSnapshot({ origin, platform: lms, fetchedAt: Date.now(), courses: data.courses, tasks: data.tasks });
+        await recordGrades(data.courses.filter((c) => c.scorePercent != null).map((c) => ({ key: c.key, pct: c.scorePercent! })));
+      } finally {
+        if (inFlight === ac) inFlight = null;
+      }
+    };
+    const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : ctx.setTimeout(fn, 1500));
+    const syncWhenIdle = () => idle(() => void sync().then(refreshData).catch(() => undefined));
+    syncWhenIdle();
+
+    // 5. Reactions — storage watches, not polling.
+    const unwatch = [personalTasksItem, lmsTaskStateItem, snapshotsItem, completionLogItem].map((item) =>
+      item.watch(() => void refreshData()),
+    );
+    ctx.onInvalidated(() => unwatch.forEach((u) => u()));
+    engine.onChange(() => decorate());
+
+    const teardown = () => {
+      inFlight?.abort();
+      inFlight = null;
+      clearCardDecorations();
+      shell?.destroy();
+      shell = null;
+    };
+    const safeMode = createSafeModeWatcher({
+      doc: document,
+      platform: lms,
+      href: () => location.href,
+      initial: suspended,
+      onChange: (v) => {
+        suspended = v;
+        engine.suspend(v);
+        if (v) teardown();
+        else {
+          ensureShell();
+          syncWhenIdle();
+        }
+      },
+      onSettled: decorate,
+    });
+    ctx.onInvalidated(() => {
+      safeMode.destroy();
+      teardown();
+    });
+
+    // SPA navigation (Canvas, Classroom, Ultra).
+    ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
+      safeMode.navigate(newUrl);
+      void refreshData();
+    });
+
+    // Ctrl/Cmd+K anywhere on the page.
+    ctx.addEventListener(
+      window,
+      'keydown',
+      (e: KeyboardEvent) => {
+        // e.key is missing on the synthetic events browsers fire for autofill.
+        if (!(e.ctrlKey || e.metaKey) || e.key?.toLowerCase() !== 'k' || e.altKey || e.shiftKey) return;
+        if (suspended || safeMode.check()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        ensureShell();
+        shell?.togglePalette();
+      },
+      { capture: true },
+    );
+
+    ensureShell();
+  },
+});
+
+function domReady(): Promise<void> {
+  if (document.readyState !== 'loading') return Promise.resolve();
+  return new Promise((r) => document.addEventListener('DOMContentLoaded', () => r(), { once: true }));
+}

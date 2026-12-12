@@ -1,0 +1,38 @@
+{
+  "name": "bookie",
+  "description": "Free, local-first study companion for Canvas, Brightspace, Blackboard, Moodle and Google Classroom.",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build && node scripts/size.mjs",
+    "zip": "wxt zip",
+    "compile": "tsc --noEmit",
+    "test": "vitest run",
+    "size": "node scripts/size.mjs",
+    "postinstall": "wxt prepare",
+    "icons": "node scripts/icons.mjs",
+    "tokens": "node scripts/open-props.mjs",
+    "basecoat": "node scripts/basecoat.mjs",
+    "generate": "node scripts/icons.mjs && node scripts/open-props.mjs && node scripts/basecoat.mjs",
+    "e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@tailwindcss/vite": "^4.3.5",
+    "basecoat-css": "^1.4.5",
+    "happy-dom": "^21.0.4",
+    "lucide-static": "^1.91.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2",
+    "wxt": "^0.21.5"
+  },
+  "dependencies": {
+    "open-props": "^1.7.23",
+    "preact": "^11.3.0"
+  }
+}
