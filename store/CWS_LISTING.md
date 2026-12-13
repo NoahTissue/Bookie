@@ -18,7 +18,7 @@
 ### Detailed description
 
 ```text
-Bookie gives students one study workspace alongside their learning management system (LMS). See what’s due, plan your study week and keep your coursework within reach.
+Make Canvas yours. Bookie is a lightweight, open-source and free study workspace that sits alongside your learning management system (LMS). See what’s due, plan your study week and keep your coursework within reach.
 
 • Today and weekly planner. See available LMS deadlines alongside personal to-dos. Schedule study blocks and export them to a calendar.
 • Grades and what-if. See available course grades, plan your GPA and estimate final exam scores. In Canvas, try hypothetical assignment scores in the Bookie sidebar. Estimates never change grades at school.
