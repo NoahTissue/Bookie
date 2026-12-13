@@ -34,13 +34,14 @@ export async function getJson<T = unknown>(origin: string, path: string, opts: G
   let single: unknown;
   for (let page = 0; url && page < maxPages; page++) {
     const u: URL = new URL(url);
-    if (u.origin !== origin) throw new LmsHttpError(0, path); // never follow off-origin
+    if (u.protocol !== 'https:' || u.origin !== origin) throw new LmsHttpError(0, path);
     const res = await f(u.toString(), {
       method: 'GET',
-      credentials: 'include',
+      mode: 'same-origin',
+      credentials: 'same-origin',
       headers: { Accept: 'application/json' },
       signal: opts.signal,
-      redirect: 'follow',
+      redirect: 'error',
     });
     if (!res.ok) throw new LmsHttpError(res.status, path);
     const data = parseLmsJson(await res.text());

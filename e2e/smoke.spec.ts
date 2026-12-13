@@ -36,6 +36,15 @@ test.afterAll(async () => ctx?.close());
 test('themes the dashboard, mounts the sidebar and caches LMS data', async () => {
   const page = await ctx.newPage();
   await page.goto(`${ORIGIN}/`);
+  const popup = await ctx.newPage();
+  await popup.goto(`chrome-extension://${new URL(sw.url()).host}/popup.html`);
+  const allow = popup.getByRole('button', { name: 'Allow LMS access' });
+  await expect(allow).toBeVisible();
+  await expect(page.locator('style#bookie-theme, bookie-ui')).toHaveCount(0);
+  await allow.click();
+  await expect(allow).toHaveCount(0);
+  await popup.close();
+  await page.reload();
   await expect(page.locator('style#bookie-theme')).toHaveCount(1);
   await expect(page.locator('bookie-ui')).toHaveCount(1);
   const css = await page.locator('style#bookie-theme').textContent();
@@ -50,7 +59,37 @@ test('themes the dashboard, mounts the sidebar and caches LMS data', async () =>
 
   // Grade badge rendered on a course card (closed shadow host)
   await expect(page.locator('bookie-badge').first()).toBeAttached();
+  const options = await ctx.newPage();
+  await options.goto(`chrome-extension://${new URL(sw.url()).host}/options.html#data`);
+  await options.getByRole('button', { name: 'Turn off LMS access' }).click();
+  await expect(page.locator('style#bookie-theme, bookie-ui, bookie-badge')).toHaveCount(0);
+  await options.getByRole('button', { name: 'Allow LMS access' }).click();
+  await expect(options.getByRole('button', { name: 'Turn off LMS access' })).toBeVisible();
+  await options.close();
   await page.close();
+});
+
+test('the sample planner works without an LMS session and keeps edits out of the real planner', async () => {
+  const popup = await ctx.newPage();
+  const base = `chrome-extension://${new URL(sw.url()).host}`;
+  await popup.goto(`${base}/options.html#data`);
+  const opened = ctx.waitForEvent('page');
+  await popup.getByRole('button', { name: 'Try sample planner' }).click();
+  const sample = await opened;
+  await expect(sample.getByRole('heading', { name: 'Week planner' })).toBeVisible();
+  const blocks = sample.locator('.time-block');
+  const count = await blocks.count();
+  expect(count).toBeGreaterThan(0);
+  await sample.getByRole('button', { name: 'Block', exact: true }).first().click();
+  await expect(blocks).toHaveCount(count + 1);
+  await sample.getByRole('button', { name: 'Sample grades' }).click();
+  await expect(sample.getByRole('heading', { name: 'Grades & GPA' })).toBeVisible();
+  await sample.getByLabel('Current grade %').fill('90');
+  await expect(sample.getByText('You need 90% on the final.')).toBeVisible();
+  await sample.goto(`${base}/planner.html#week`);
+  await expect(blocks).toHaveCount(0);
+  await sample.close();
+  await popup.close();
 });
 
 test('Quiz Safe Mode leaves quiz pages untouched', async () => {

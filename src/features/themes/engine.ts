@@ -43,6 +43,7 @@ export class ThemeEngine {
   async start(): Promise<Resolved> {
     [this.settings, this.custom] = await Promise.all([getSettings(), listCustomThemes()]);
     await this.apply();
+    if (this.stopped) return this.resolved;
     this.cleanups.push(
       settingsItem.watch((v) => {
         this.settings = mergeSettings(v);

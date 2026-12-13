@@ -25,9 +25,9 @@ function usePalette(getCommands: () => Promise<import('../features/palette/palet
   useEffect(() => {
     let palette: Promise<{ toggle(): void }> | null = null;
     const create = async () => {
-      const [{ Palette }, { SHADOW_CSS }, { themeVars }, { DEFAULT_LIGHT }] = await Promise.all([
+      const [{ Palette }, { SHADOW_BASE_CSS, PALETTE_CSS }, { themeVars }, { DEFAULT_LIGHT }] = await Promise.all([
         import('../features/palette/palette'),
-        import('../ui/shadow-css'),
+        import('../ui/palette-css'),
         import('../features/themes/css'),
         import('../features/themes/presets'),
       ]);
@@ -43,7 +43,7 @@ function usePalette(getCommands: () => Promise<import('../features/palette/palet
       sync();
       new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'class'] });
       const base = document.createElement('style');
-      base.textContent = SHADOW_CSS;
+      base.textContent = SHADOW_BASE_CSS + PALETTE_CSS;
       root.append(base, tokens);
       document.body.append(host);
       return new Palette(root, getCommands);

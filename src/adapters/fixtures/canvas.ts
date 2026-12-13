@@ -1,5 +1,5 @@
 // Realistic Canvas REST responses (trimmed to the fields Bookie reads, shapes per the
-// Canvas LMS API docs). Used by unit tests and by `?bookie-demo` in the planner page.
+// Canvas LMS API docs). Used by tests and the sample planner.
 import type { CanvasAssignmentGroup, CanvasCourse, CanvasPlannerItem, CanvasTodoItem } from '../canvas';
 
 export const ORIGIN = 'https://school.instructure.com';

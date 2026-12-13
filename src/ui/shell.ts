@@ -58,6 +58,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
   const base = h('style', null, SHADOW_CSS);
   const tokens = h('style');
   const unregister = opts.engine.registerRoot(tokens);
+  const controller = new AbortController();
 
   let open = false;
   let active: TabId = 'today';
@@ -68,6 +69,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
   const ctx: UiCtx = {
     root,
     adapter: opts.adapter,
+    signal: controller.signal,
     origin: opts.origin,
     engine: opts.engine,
     courses: [],
@@ -269,6 +271,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
     },
     togglePalette: () => palette.toggle(),
     destroy() {
+      controller.abort();
       open = false;
       palette.close();
       clearTimeout(toastTimer);

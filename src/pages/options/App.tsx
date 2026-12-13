@@ -5,7 +5,7 @@ import { addCustomDomain, removeCustomDomain } from '../../core/domains';
 import { idbList, idbPut, type Deck, type Note } from '../../core/idb';
 import { cleanDeck, cleanNote, validateDeck, validateNote } from '../../core/messages';
 import {
-  customDomainsItem, deleteCustomTheme, MOTION_STYLES, patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type Settings,
+  customDomainsItem, deleteCustomTheme, lmsAccessItem, MOTION_STYLES, patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type Settings,
 } from '../../core/storage';
 import type { Platform } from '../../core/types';
 import { clamp, uid } from '../../core/util';
@@ -18,6 +18,7 @@ import { pageCommands } from '../commands';
 import { Field, Icon, PolishToggles, Switch, ThemePreview } from '../components';
 import { useAppliedTheme, useCustomThemes, useItem, useSettings } from '../hooks';
 import { Layout, PageHeader, useHashRoute, type NavItem } from '../Layout';
+import { LmsAccess } from '../LmsAccess';
 
 const ThemeEditor = lazy(() => import('./ThemeEditor').then((m) => ({ default: m.ThemeEditor })));
 
@@ -379,10 +380,12 @@ function Domains() {
 
 function Data() {
   const [msg, setMsg] = useState('');
+  const lmsAccess = useItem(lmsAccessItem);
   const exportAll = async () => {
     const [local, sync, notes, decks] = await Promise.all([
       browser.storage.local.get(null), browser.storage.sync.get(null), idbList<Note>('notes'), idbList<Deck>('decks'),
     ]);
+    delete local.lmsAccess;
     const blob = new Blob([JSON.stringify({ bookie: 1, exportedAt: new Date().toISOString(), local, sync, notes, decks }, null, 1)], { type: 'application/json' });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `bookie-backup-${new Date().toISOString().slice(0, 10)}.json` });
     a.click();
@@ -392,7 +395,10 @@ function Data() {
     try {
       const data = JSON.parse(await file.text());
       if (data?.bookie !== 1) throw new Error();
-      if (data.local && typeof data.local === 'object') await browser.storage.local.set(data.local);
+      if (data.local && typeof data.local === 'object') {
+        delete data.local.lmsAccess;
+        await browser.storage.local.set(data.local);
+      }
       if (data.sync && typeof data.sync === 'object') await browser.storage.sync.set(data.sync);
       for (const n of Array.isArray(data.notes) ? data.notes : []) if (validateNote(n)) await idbPut('notes', cleanNote(n));
       for (const d of Array.isArray(data.decks) ? data.decks : []) if (validateDeck(d)) await idbPut('decks', cleanDeck(d));
@@ -403,13 +409,8 @@ function Data() {
   };
   return (
     <>
-      <PageHeader title="Your data" description="Bookie has no account and no server. Everything lives in this browser: settings sync through your Chrome profile, everything else stays on this device." />
-      <Section title="What Bookie reads">
-        <ul class="list-disc space-y-1 pl-5 text-bk-muted">
-          <li>Your courses, due dates and grades, from your LMS pages, using your existing login. Bookie only reads; it never submits or changes anything.</li>
-          <li>Nothing else. There’s no analytics or tracking, and no data is sent anywhere.</li>
-        </ul>
-      </Section>
+      <PageHeader title="Your data" description="Chrome can sync settings and themes through your Chrome profile. Your school data, planner and notes stay in this browser unless you export or share them." />
+      {lmsAccess !== undefined && <div class="mb-5"><LmsAccess allowed={lmsAccess} /></div>}
       <Section title="Backup">
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn" data-variant="outline" onClick={() => void exportAll()}><Icon name="download" size={14} />Download backup</button>

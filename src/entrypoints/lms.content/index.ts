@@ -3,6 +3,7 @@ import { BUILTIN_MATCHES, isBuiltInHost } from '../../core/matches';
 import {
   completionLogItem,
   customDomainsItem,
+  lmsAccessItem,
   lmsTaskStateItem,
   personalTasksItem,
   recordGrades,
@@ -26,6 +27,8 @@ export default defineContentScript({
   allFrames: false,
 
   async main(ctx) {
+    ctx.onInvalidated(lmsAccessItem.watch((allowed) => { if (!allowed) ctx.abort(); }));
+    if (!(await lmsAccessItem.getValue()) || ctx.isInvalid) return ctx.abort();
     const url = new URL(location.href);
     const origin = url.origin;
 
@@ -35,17 +38,18 @@ export default defineContentScript({
     let platform: Platform | null = platformFromHost(url.hostname);
     if (!isBuiltInHost(url.hostname)) {
       const custom = (await customDomainsItem.getValue()).find((d) => d.origin === origin);
+      if (!ctx.isValid) return;
       if (custom && custom.platform !== 'auto') platform = override = custom.platform;
       // Registered script for a domain the user has since removed.
-      else if (!custom && !platform) return;
+      else if (!custom) return;
     }
 
     // 2. Quiz Safe Mode, before anything renders.
     let suspended = shouldSuspend(url, platform ?? undefined);
     const engine = new ThemeEngine(platform);
     engine.suspend(suspended);
-    await engine.start();
     ctx.onInvalidated(() => engine.stop());
+    await engine.start();
 
     await domReady();
     if (!ctx.isValid) return;
@@ -60,6 +64,7 @@ export default defineContentScript({
     suspended = shouldSuspend(location.href, lms, document);
     engine.suspend(suspended);
     await engine.refresh(); // move the theme <style> into <head>, now that it exists
+    if (!ctx.isValid) return;
 
     // 3. UI shell. It only exists outside Safe Mode.
     let shell: Shell | null = null;
@@ -87,9 +92,8 @@ export default defineContentScript({
       if (suspended || !snapshot) return;
       try {
         decorateCards(adapter, snapshot.courses, engine.currentSettings, engine);
-      } catch (e) {
+      } catch {
         // An unfamiliar school theme must never break the page or the sidebar.
-        console.debug('[Bookie] could not decorate course cards', e);
       }
     };
 
@@ -100,6 +104,7 @@ export default defineContentScript({
       const ac = (inFlight = new AbortController());
       try {
         const prev = (await snapshotsItem.getValue())[origin];
+        ac.signal.throwIfAborted();
         if (prev && Date.now() - prev.fetchedAt < CACHE_TTL && prev.courses.length) return;
         const data = await adapter.load({ origin, root: document, now: Date.now(), signal: ac.signal });
         // An aborted load may have fallen back to scraping the exam page: discard it.

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How the Bookie Chrome extension reads, stores and uses information.">
+  <title>Bookie Privacy Policy</title>
+  <style>
+    :root { color-scheme: light dark; --bg: #f3f3f1; --surface: #fff; --text: #151820; --muted: #505763; --border: #c3c8d1; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #151412; --surface: #211f1d; --text: #f5f2ee; --muted: #c2bcb3; --border: #4b4540; }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: clamp(1rem, 5vw, 3rem); background: var(--bg); color: var(--text); font: 1rem/1.65 system-ui, sans-serif; }
+    main { max-width: 48rem; margin: auto; padding: clamp(1.25rem, 5vw, 3rem); border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
+    h1, h2 { line-height: 1.2; }
+    h1 { margin: 0; font-size: clamp(1.9rem, 5vw, 2.6rem); letter-spacing: -.04em; }
+    h2 { margin: 2rem 0 .6rem; font-size: 1.3rem; }
+    p, ul { margin: 0 0 1rem; }
+    ul { padding-left: 1.35rem; }
+    li + li { margin-top: .65rem; }
+    .date { margin: .6rem 0 1.5rem; color: var(--muted); }
+    main > :last-child { margin-bottom: 0; }
+    code { overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Bookie Privacy Policy</h1>
+    <p class="date">Effective <time datetime="2026-12-12">December 12, 2026</time></p>
+    <p>Bookie has no account, developer-operated servers, analytics, advertising or tracking. Bookie processes your study information in your browser. The developer does not receive your LMS information, planner, notes or preferences.</p>
+
+    <h2>School website access</h2>
+    <p>When you select <strong>Allow LMS access</strong>, Bookie can read the supported school websites you visit. It uses your existing school session to read relevant page content and, for Canvas, make read-only HTTPS requests to that same school site. This can include course names and IDs, assignment titles and links, deadlines, completion and submission status, course grades, and assignment scores. Bookie uses these details to show coursework, grades and what-if estimates. It does not read or store passwords or session cookies itself, submit work, change grades or browse unrelated sites. Chrome uses the existing session to authenticate requests to your school.</p>
+    <p>Bookie supports vendor-hosted LMS sites. If you add a custom school site, Chrome asks for permission for that site. Bookie checks the current tab when you open its popup to offer setup for a recognizable school site. It does not record a browsing history.</p>
+
+    <h2>Where your information is stored</h2>
+    <ul>
+      <li><strong>Chrome sync storage (<code>chrome.storage.sync</code>).</strong> Settings, custom themes and added school site addresses are saved through Chrome. Settings can include course nicknames, custom quotes and a music link. Theme settings can include a linked image address. Google Chrome can sync these items between browsers under your Chrome profile when its sync for extensions is enabled. Some themes can fall back to device-local storage.</li>
+      <li><strong>Device-local storage (<code>chrome.storage.local</code>).</strong> Saved courses, deadlines and grades, grade history, what-if scores, GPA inputs, tasks and completion history, study blocks, focus activity, theme history and uploaded images stay on this device.</li>
+      <li><strong>IndexedDB.</strong> Notes and flashcards stay in Bookie's local browser database. Text you choose to write can contain personal information.</li>
+    </ul>
+
+    <h2>Requests you initiate</h2>
+    <ul>
+      <li><strong>Music and images.</strong> If you add a music link and open the music player, Chrome can load the Spotify, YouTube or Apple Music embed you chose. If you add an HTTPS image URL or use an imported theme with a linked image, Chrome can request that image from its host. These services can receive standard browser request information such as your IP address and referrer, subject to their own privacy policies. Bookie does not include your notes, grades or tasks in these requests.</li>
+      <li><strong>Calendar and backup.</strong> If you choose a Google or Outlook calendar link, Chrome opens a draft on the selected provider with the study event details needed to fill it in. You can also download an <code>.ics</code> file or a Bookie backup and decide where to keep or share it.</li>
+    </ul>
+
+    <h2>Controls and retention</h2>
+    <p>In <strong>Settings → Your data</strong>, choose <strong>Turn off LMS access</strong> to stop future reads. <strong>Clear LMS cache</strong> removes saved courses, due dates and grade history. You can edit or delete individual study records and notes in Bookie, and remove custom site access in <strong>Settings → School websites</strong>. Bookie retains saved data in browser storage until you remove it or uninstall the extension, subject to Chrome's sync settings and any backups you keep. When reporting a problem, you can reach the publisher through the Support tab on Bookie's Chrome Web Store listing.</p>
+    <p>Bookie's use of user data complies with the Chrome Web Store User Data Policy, including the Limited Use requirements. Bookie does not sell user data, use it for advertising or credit decisions, or transfer it for purposes unrelated to its study workspace.</p>
+  </main>
+</body>
+</html>

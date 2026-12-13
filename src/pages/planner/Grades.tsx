@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { creditsItem, gradeHistoryItem, pastTermsItem, type Settings } from '../../core/storage';
-import type { Course, PastTerm } from '../../core/types';
+import type { Course, CurrentCourseCredit, PastTerm } from '../../core/types';
 import { clamp, courseLabel, round, uid } from '../../core/util';
 import { courseStandings, cumulativeGpa, gpaNeededThisTerm, GRADE_POINTS, termGpa } from '../../features/grades/gpa';
 import { sparklineSvg } from '../../features/grades/sparkline';
@@ -12,10 +12,15 @@ import { PageHeader } from '../Layout';
 
 const LETTERS = Object.keys(GRADE_POINTS);
 
-export function Grades({ courses, settings }: { courses: Course[]; settings: Settings }) {
-  const credits = useItem(creditsItem) ?? {};
-  const past = useItem(pastTermsItem) ?? [];
-  const history = useItem(gradeHistoryItem) ?? {};
+export function Grades({ courses, settings, sample }: { courses: Course[]; settings: Settings; sample?: boolean }) {
+  const savedCredits = useItem(creditsItem);
+  const savedPast = useItem(pastTermsItem);
+  const savedHistory = useItem(gradeHistoryItem);
+  const [sampleCredits, setSampleCredits] = useState<Record<string, CurrentCourseCredit>>({});
+  const [samplePast, setSamplePast] = useState<PastTerm[]>([{ id: 'sample', name: 'Previous term', gpa: 3.48, credits: 15 }]);
+  const credits = sample ? sampleCredits : savedCredits ?? {};
+  const past = sample ? samplePast : savedPast ?? [];
+  const history = sample ? {} : savedHistory ?? {};
   const [target, setTarget] = useState(3.5);
 
   const current = courseStandings(courses, credits);
@@ -26,12 +31,16 @@ export function Grades({ courses, settings }: { courses: Course[]; settings: Set
   const need = gpaNeededThisTerm(past, term.credits, target);
   const trend = [...past.map((p) => p.gpa), ...(term.gpa !== null ? [term.gpa] : [])];
 
-  const setCredit = (c: Course, patch: { credits?: number; letter?: string }) =>
-    creditsItem.setValue({ ...credits, [c.key]: { courseKey: c.key, name: c.name, credits: credits[c.key]?.credits ?? 3, ...credits[c.key], ...patch } });
+  const setCredit = (c: Course, patch: { credits?: number; letter?: string }) => {
+    const next = { ...credits, [c.key]: { courseKey: c.key, name: c.name, credits: credits[c.key]?.credits ?? 3, ...credits[c.key], ...patch } };
+    if (sample) setSampleCredits(next);
+    else void creditsItem.setValue(next);
+  };
+  const setPast = (next: PastTerm[]) => sample ? setSamplePast(next) : void pastTermsItem.setValue(next);
 
   return (
     <>
-      <PageHeader title="Grades & GPA" description="Current grades come from your LMS when you visit it. For assignment-level what-if, open the Bookie sidebar on a course page." />
+      <PageHeader title="Grades & GPA" description={sample ? 'Try adjusting course credits, setting a GPA goal or estimating your final exam score.' : 'Current grades come from your LMS when you visit it. For assignment-level what-if, open the Bookie sidebar on a course page.'} />
 
       <section class="mb-6 grid gap-3 sm:grid-cols-3">
         <Big label="This term" value={term.gpa} sub={`${term.credits} credits`} />
@@ -81,7 +90,7 @@ export function Grades({ courses, settings }: { courses: Course[]; settings: Set
       )}
 
       <div class="grid gap-6 lg:grid-cols-2">
-        <PastTerms past={past} />
+        <PastTerms past={past} onChange={setPast} />
         <FinalCalc key={picked?.key ?? ''} goal={settings.gradeGoal} course={picked} />
       </div>
     </>
@@ -101,7 +110,7 @@ function Big({ label, value, sub, spark }: { label: string; value: number | null
   );
 }
 
-function PastTerms({ past }: { past: PastTerm[] }) {
+function PastTerms({ past, onChange }: { past: PastTerm[]; onChange: (terms: PastTerm[]) => void }) {
   const [name, setName] = useState('');
   const [gpa, setGpa] = useState('');
   const [cr, setCr] = useState('');
@@ -109,7 +118,7 @@ function PastTerms({ past }: { past: PastTerm[] }) {
     const g = Number(gpa);
     const c = Number(cr);
     if (!name.trim() || !(g >= 0 && g <= 4.3) || !(c > 0)) return;
-    void pastTermsItem.setValue([...past, { id: uid('t_'), name: name.trim().slice(0, 60), gpa: g, credits: c }]);
+    onChange([...past, { id: uid('t_'), name: name.trim().slice(0, 60), gpa: g, credits: c }]);
     setName(''); setGpa(''); setCr('');
   };
   return (
@@ -122,7 +131,7 @@ function PastTerms({ past }: { past: PastTerm[] }) {
               <span class="flex-1">{t.name}</span>
               <span class="font-semibold tabular-nums">{t.gpa.toFixed(2)}</span>
               <span class="w-20 text-right text-bk-muted tabular-nums">{t.credits} cr</span>
-              <button type="button" class="btn" data-variant="ghost" data-size="icon-xs" aria-label={`Remove ${t.name}`} onClick={() => void pastTermsItem.setValue(past.filter((x) => x.id !== t.id))}><Icon name="trash-2" size={14} /></button>
+              <button type="button" class="btn" data-variant="ghost" data-size="icon-xs" aria-label={`Remove ${t.name}`} onClick={() => onChange(past.filter((x) => x.id !== t.id))}><Icon name="trash-2" size={14} /></button>
             </li>
           ))}
         </ul>

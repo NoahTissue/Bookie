@@ -178,7 +178,7 @@ describe('custom domains', () => {
   it('normalizes what students type', () => {
     expect(normalizeOrigin('lms.myschool.edu')).toBe('https://lms.myschool.edu');
     expect(normalizeOrigin('https://Canvas.MySchool.edu/login?x=1')).toBe('https://canvas.myschool.edu');
-    expect(normalizeOrigin('http://moodle.local.org:8080/')).toBe('http://moodle.local.org:8080');
+    expect(normalizeOrigin('http://moodle.local.org:8080/')).toBeNull();
     expect(normalizeOrigin('localhost')).toBeNull();
     expect(normalizeOrigin('')).toBeNull();
   });

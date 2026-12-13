@@ -8,6 +8,7 @@ export default defineConfig({
   srcDir: 'src',
   outDir: 'dist',
   outDirTemplate: '{{browser}}-mv{{manifestVersion}}{{modeSuffix}}',
+  zip: { zipSources: false },
   hooks: {
     'build:publicAssets': (_wxt, files) => {
       files.push({ relativeDest: LMS_SURFACES, contents: buildNonCanvasStylesheet() });
@@ -17,19 +18,19 @@ export default defineConfig({
     // Preact (JSX) and Tailwind only affect extension pages: the content script imports
     // no .tsx file and no stylesheet that pulls in Tailwind.
     plugins: [preact({ devToolsEnabled: false, prefreshEnabled: false }), tailwindcss()],
-    build: { target: 'chrome116', cssMinify: true },
+    build: { target: 'chrome116', cssMinify: true, sourcemap: false },
   }),
   manifest: {
     name: 'Bookie',
     description:
-      'Themes, dark mode, unified to-dos, grades & what-if, focus timer and notes for your LMS. Free, local-only, no account.',
+      'A study workspace for your LMS with themes, a weekly planner, grade estimates, notes, and a focus timer.',
     minimum_chrome_version: '116',
     // activeTab: lets the popup offer "Use Bookie on this site" for the tab you clicked on.
     permissions: ['storage', 'alarms', 'scripting', 'activeTab'],
     optional_permissions: ['notifications'],
     host_permissions: BUILTIN_MATCHES,
     content_scripts: [{
-      matches: ['*://*.instructure.com/calendar*'],
+      matches: ['https://*.instructure.com/calendar*'],
       css: ['canvas-calendar.css'],
       run_at: 'document_start',
     }, {
@@ -38,7 +39,7 @@ export default defineConfig({
       run_at: 'document_start',
     }],
     // Declared optional so the Custom Domain Manager can ask for exactly one origin at a time.
-    optional_host_permissions: ['https://*/*', 'http://*/*'],
+    optional_host_permissions: ['https://*/*'],
     content_security_policy: {
       extension_pages:
         "script-src 'self'; object-src 'none'; base-uri 'none'; " +
@@ -52,7 +53,7 @@ export default defineConfig({
     },
     web_accessible_resources: [{
       resources: ['icon/48.png', 'parkinsans-bookie.woff2'],
-      matches: ['https://*/*', 'http://*/*'],
+      matches: ['https://*/*'],
       use_dynamic_url: true,
     }],
     commands: {

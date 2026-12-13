@@ -11,8 +11,9 @@ import { Week } from './Week';
 const Grades = lazy(() => import('./Grades').then((m) => ({ default: m.Grades })));
 const Notes = lazy(() => import('./Notes').then((m) => ({ default: m.Notes })));
 const Focus = lazy(() => import('./Focus').then((m) => ({ default: m.Focus })));
+const Sample = lazy(() => import('./Sample').then((m) => ({ default: m.Sample })));
 
-const ROUTES = ['agenda', 'week', 'grades', 'notes', 'focus'] as const;
+const ROUTES = ['agenda', 'week', 'grades', 'notes', 'focus', 'sample'] as const;
 type Route = (typeof ROUTES)[number];
 const NAV: NavItem<Route>[] = [
   { id: 'agenda', label: 'Agenda', icon: 'list-todo' },
@@ -20,6 +21,7 @@ const NAV: NavItem<Route>[] = [
   { id: 'grades', label: 'Grades & GPA', icon: 'graduation-cap' },
   { id: 'notes', label: 'Notes & cards', icon: 'notebook-pen' },
   { id: 'focus', label: 'Focus', icon: 'timer' },
+  { id: 'sample', label: 'Sample planner', icon: 'calendar' },
 ];
 
 export function PlannerApp() {
@@ -36,13 +38,14 @@ export function PlannerApp() {
   const courses = Object.values(snaps ?? {}).flatMap((s) => s.courses);
 
   return (
-    <Layout title="Planner" nav={NAV} route={route} onRoute={setRoute} dark={mode === 'dark'} commands={pageCommands} wide={route === 'week'}>
+    <Layout title="Planner" nav={NAV} route={route} onRoute={setRoute} dark={mode === 'dark'} commands={pageCommands} wide={route === 'week' || route === 'sample'}>
       <Suspense fallback={<p class="text-bk-muted">Loading…</p>}>
         {route === 'agenda' && <Agenda tasks={tasks} courses={courses} log={log ?? {}} mode={mode} courseStyle={settings.courseStyle} />}
         {route === 'week' && <Week tasks={tasks} mode={mode} courseStyle={settings.courseStyle} />}
         {route === 'grades' && <Grades courses={courses} settings={settings} />}
         {route === 'notes' && <Notes courses={courses} />}
         {route === 'focus' && <Focus settings={settings} />}
+        {route === 'sample' && <Sample mode={mode} settings={settings} />}
       </Suspense>
     </Layout>
   );

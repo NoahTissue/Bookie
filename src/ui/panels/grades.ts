@@ -105,9 +105,10 @@ function renderWhatIf(ctx: UiCtx, course: Course): HTMLElement {
   if (!g) {
     state.grades.set(key, 'loading');
     void ctx.adapter
-      .loadGrades?.({ origin: ctx.origin, root: document, now: ctx.now() }, course.id)
+      .loadGrades?.({ origin: ctx.origin, root: document, now: ctx.now(), signal: ctx.signal }, course.id)
       .catch(() => null)
       .then((res) => {
+        if (ctx.signal.aborted) return void state.grades.delete(key);
         state.grades.set(key, res ?? 'error');
         ctx.rerender();
       });

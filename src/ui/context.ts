@@ -8,6 +8,7 @@ export type TabId = 'today' | 'grades' | 'focus' | 'notes';
 export interface UiCtx {
   root: ShadowRoot;
   adapter: LmsAdapter;
+  signal: AbortSignal;
   origin: string;
   engine: ThemeEngine;
   courses: Course[];

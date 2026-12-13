@@ -13,10 +13,12 @@ import { PageHeader } from '../Layout';
 
 const fmtMins = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
 
-export function Week({ tasks, mode, courseStyle }: { tasks: Task[]; mode: ThemeMode; courseStyle?: Settings['courseStyle'] }) {
+export function Week({ tasks, mode, courseStyle, sampleBlocks }: { tasks: Task[]; mode: ThemeMode; courseStyle?: Settings['courseStyle']; sampleBlocks?: StudyBlock[] }) {
   const paint = (key: string) => slotStyle(courseSlot(key, courseStyle?.[key]?.color), mode);
   const now = useNow(60_000);
-  const blocks = useItem(plannerItem) ?? [];
+  const savedBlocks = useItem(plannerItem);
+  const [previewBlocks, setPreviewBlocks] = useState(sampleBlocks);
+  const blocks = previewBlocks ?? savedBlocks ?? [];
   const [anchor, setAnchor] = useState(now);
   const [dragOver, setDragOver] = useState<string | null>(null);
   const [includeDue, setIncludeDue] = useState(true);
@@ -35,7 +37,7 @@ export function Week({ tasks, mode, courseStyle }: { tasks: Task[]; mode: ThemeM
   const open = tasks.filter((t) => !t.done && (t.dueAt === undefined || (t.dueAt >= startOfDay(now) - 7 * DAY_MS && t.dueAt < weekEnd + 7 * DAY_MS)));
   const total = minutesPlanned(Object.values(week).flat());
 
-  const save = (next: StudyBlock[]) => plannerItem.setValue(next);
+  const save = (next: StudyBlock[]) => previewBlocks ? setPreviewBlocks(next) : void plannerItem.setValue(next);
   const addBlock = (date: string, task?: Task) =>
     save([...blocks, {
       id: uid('b_'), date, start: nextFreeStart(week[date] ?? []), minutes: 60,

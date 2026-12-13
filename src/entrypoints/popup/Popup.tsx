@@ -3,13 +3,14 @@ import { browser } from 'wxt/browser';
 import { platformFromHost } from '../../adapters/detect';
 import { addCustomDomain, normalizeOrigin } from '../../core/domains';
 import { isBuiltInHost } from '../../core/matches';
-import { customDomainsItem, focusItem, lmsTaskStateItem, personalTasksItem, snapshotsItem } from '../../core/storage';
+import { customDomainsItem, focusItem, lmsAccessItem, lmsTaskStateItem, personalTasksItem, snapshotsItem } from '../../core/storage';
 import { toggleDarkMode, toggleTimer } from '../../features/focus/controller';
 import { formatClock, PHASE_LABEL, remainingMs } from '../../features/focus/pomodoro';
 import { mergeTasks } from '../../features/todo/aggregate';
 import { Breathing } from '../../pages/Breathing';
 import { BookieLogo, Icon, openPage, Tabs } from '../../pages/components';
 import { useAppliedTheme, useCustomThemes, useItem, useNow, useSettings } from '../../pages/hooks';
+import { LmsAccess } from '../../pages/LmsAccess';
 import { FocusTab } from './FocusTab';
 import { GradesTab } from './GradesTab';
 import { POPUP_TABS, type PopupTab } from './model';
@@ -24,6 +25,7 @@ export function Popup() {
   const personal = useItem(personalTasksItem);
   const state = useItem(lmsTaskStateItem);
   const focus = useItem(focusItem);
+  const lmsAccess = useItem(lmsAccessItem);
   const now = useNow(1000, !!focus?.running);
   const [tab, setTab] = useState<PopupTab>('today');
   const [breathing, setBreathing] = useState(false);
@@ -45,11 +47,12 @@ export function Popup() {
         </button>
       </header>
 
-      <SiteBanner />
+      {lmsAccess && <SiteBanner />}
 
       <div class="shrink-0"><Tabs label="Bookie sections" tabs={[...POPUP_TABS]} value={tab} onChange={setTab} /></div>
 
       <div key={tab} class="bk-view -mx-3.5 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3.5 py-0.5 *:shrink-0" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {lmsAccess === false && tab === 'today' && <LmsAccess allowed={false} />}
         {tab === 'today' ? <TodayTab tasks={tasks} courses={courses} settings={settings} mode={mode} now={now} />
           : tab === 'grades' ? <GradesTab courses={courses} settings={settings} mode={mode} />
           : tab === 'themes' ? <ThemesTab settings={settings} custom={custom} activeId={theme.id} mode={mode} />
@@ -84,7 +87,7 @@ function SiteBanner() {
   useEffect(() => {
     void browser.tabs.query({ active: true, currentWindow: true }).then(([t]) => {
       const origin = t?.url ? normalizeOrigin(t.url) : null;
-      if (origin && /^https?:/.test(t!.url!)) setTab({ id: t!.id, origin });
+      if (origin) setTab({ id: t?.id, origin });
     });
   }, []);
   if (!tab || !domains) return null;

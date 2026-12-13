@@ -59,7 +59,8 @@ export function scrapeCourseLinks(
 
 export function absolute(href: string, origin: string): string {
   try {
-    return new URL(href, origin).toString();
+    const url = new URL(href, origin);
+    return url.protocol === 'https:' && url.origin === origin ? url.href : origin;
   } catch {
     return origin;
   }

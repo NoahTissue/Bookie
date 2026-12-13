@@ -9,7 +9,7 @@ export function normalizeOrigin(input: string): string | null {
   if (!/^https?:\/\//i.test(s)) s = `https://${s}`;
   try {
     const u = new URL(s);
-    if (!/^[a-z0-9.-]+$/i.test(u.hostname) || !u.hostname.includes('.')) return null;
+    if (u.protocol !== 'https:' || u.username || u.password || !/^[a-z0-9.-]+$/i.test(u.hostname) || !u.hostname.includes('.')) return null;
     return u.origin.toLowerCase();
   } catch {
     return null;
@@ -28,7 +28,7 @@ export const CUSTOM_SCRIPT_ID = 'bookie-custom-';
  */
 export async function addCustomDomain(input: string, platform: Platform | 'auto'): Promise<CustomDomain> {
   const origin = normalizeOrigin(input);
-  if (!origin) throw new Error('Enter a web address like lms.myschool.edu.');
+  if (!origin) throw new Error('Enter an HTTPS school address like https://lms.myschool.edu.');
   // Request first, synchronously inside the click, so Chrome shows its prompt.
   const request = browser.permissions.request({ origins: [originPattern(origin)] });
   // Save before awaiting: a popup can close while Chrome's prompt is open, and the
@@ -63,7 +63,7 @@ async function registerScripts(scriptFile: string, styleFile?: string, platformS
   const list = await customDomainsItem.getValue();
   const granted: CustomDomain[] = [];
   for (const d of list) {
-    if (await browser.permissions.contains({ origins: [originPattern(d.origin)] })) granted.push(d);
+    if (normalizeOrigin(d.origin) === d.origin && await browser.permissions.contains({ origins: [originPattern(d.origin)] })) granted.push(d);
   }
   const existing = await browser.scripting.getRegisteredContentScripts();
   const ours = existing.filter((s) => s.id.startsWith(CUSTOM_SCRIPT_ID)).map((s) => s.id);

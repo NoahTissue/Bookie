@@ -177,6 +177,9 @@ export const snapshotsItem = storage.defineItem<Record<string, LmsSnapshot>>('lo
   fallback: {},
 });
 
+/** Consent applies to this browser profile and is never carried over by sync or backups. */
+export const lmsAccessItem = storage.defineItem<boolean>('local:lmsAccess', { fallback: false });
+
 export async function saveSnapshot(snap: LmsSnapshot): Promise<void> {
   const all = await snapshotsItem.getValue();
   await snapshotsItem.setValue({ ...all, [snap.origin]: snap });

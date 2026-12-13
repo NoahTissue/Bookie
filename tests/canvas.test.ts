@@ -90,7 +90,7 @@ describe('read-only HTTP', () => {
     }) as unknown as typeof fetch;
     const out = await getJson(O, '/api/v1/x', { fetchImpl, maxPages: 5 });
     expect(out).toEqual([{ id: 1 }, { id: 2 }]);
-    expect(calls.every(([, i]) => i.method === 'GET' && i.credentials === 'include' && !('body' in i))).toBe(true);
+    expect(calls.every(([, i]) => i.method === 'GET' && i.mode === 'same-origin' && i.credentials === 'same-origin' && i.redirect === 'error' && !('body' in i))).toBe(true);
   });
 
   it('refuses to follow pagination off-origin', async () => {
