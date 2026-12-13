@@ -83,7 +83,7 @@ Check all three **Limited Use** certifications after taking the publisher's revi
 
 ### Privacy policy URL
 
-Paste the public HTTPS URL serving `docs/privacy.html` here. Open it signed out to verify anonymous access. `NoahTissue/Bookie` is private, so a repository file link cannot serve as the public policy URL. A GitHub Pages site with public visibility or any public static HTTPS host can serve this standalone file.
+Paste the public HTTPS URL serving `docs/privacy.html` here. Open it signed out to verify anonymous access. A repository file link shows the HTML source, so serve the file through GitHub Pages (branch `main`, folder `/docs`) or any public static HTTPS host.
 
 ## Test instructions
 
