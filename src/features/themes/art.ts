@@ -50,6 +50,8 @@ export const pageArtColors = (art: ThemeArt, bg: string): string[] => art.colors
  * Colors are validated hex, so nothing needs escaping beyond URI encoding. */
 export function artUrl(art: ThemeArt, w: number, h: number, colors: string[] = art.colors): string {
   const body = art.style === 'dither' ? dither(colors, w, h) : halftone(colors, w, h);
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="${art.style === 'dither' ? 'crispEdges' : 'geometricPrecision'}">${body}</svg>`;
+  // Film grain over everything: fine gray noise that lightens and darkens the colors beneath.
+  const grain = `<filter id="g" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2"/><feColorMatrix type="matrix" values="3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 0 0 0 0 1"/></filter><rect width="${w}" height="${h}" filter="url(#g)" opacity=".55" style="mix-blend-mode:soft-light"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" shape-rendering="${art.style === 'dither' ? 'crispEdges' : 'geometricPrecision'}">${body}${grain}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
