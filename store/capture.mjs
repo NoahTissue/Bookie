@@ -224,8 +224,8 @@ try {
     ul{position:absolute;left:24px;top:114px;margin:0;padding:0;list-style:none;display:flex;gap:7px}
     li{padding:7px 11px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap}
     .book{position:absolute;right:30px;top:12px;width:72px;height:88px;object-fit:contain;transform:rotate(6deg);filter:drop-shadow(0 6px 8px #15182026)}
-  </style><img class="mark" src="${wordmark}" alt="Bookie"><h1>and make <span>Canvas</span><br>totally <b>yours</b></h1><img class="book" src="${logo}" alt="">
-  <ul><li style="background:#FFF0C2;color:#6B4A00">Fast</li><li style="background:#DDF3E4;color:#14603A">Lightweight</li><li style="background:#E3E9FD;color:#2743B0">Open source</li><li style="background:#FDE2E4;color:#A51D2D">Free</li></ul></html>`, { waitUntil: 'networkidle' });
+  </style><img class="mark" src="${wordmark}" alt="Bookie"><h1>and make <span>Canvas</span><br><b>yours</b></h1><img class="book" src="${logo}" alt="">
+  <ul><li style="background:#DDF3E4;color:#14603A">Lightweight</li><li style="background:#E3E9FD;color:#2743B0">Open source</li><li style="background:#FDE2E4;color:#A51D2D">Free</li></ul></html>`, { waitUntil: 'networkidle' });
   await promo.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
   await save(promo, 'promo-small-440x280.png');
   await promo.close();
