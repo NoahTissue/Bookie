@@ -6,7 +6,7 @@ import { chromium, expect } from '@playwright/test';
 import { assignmentGroups101, coursesJson, enrollments103, ORIGIN, plannerJson, todoJson } from '../src/adapters/fixtures/canvas.ts';
 
 const output = resolve('store/assets');
-const logo = `data:image/png;base64,${(await readFile('assets/bookie-v2.png')).toString('base64')}`;
+const logo = `data:image/png;base64,${(await readFile('assets/bookie-v3.png')).toString('base64')}`;
 const design = await readFile('DESIGN.md', 'utf8');
 const paper = design.match(/bg: "(#[0-9A-F]+)"/)[1];
 const ink = design.match(/text: "(#[0-9A-F]+)"/)[1];
