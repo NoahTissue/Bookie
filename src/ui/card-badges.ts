@@ -1,3 +1,4 @@
+import { artUrl } from '../features/themes/art';
 import type { LmsAdapter } from '../adapters/types';
 import type { Course } from '../core/types';
 import type { Settings } from '../core/storage';
@@ -131,7 +132,10 @@ export function decorateCards(
       const slot = style?.color && /^[0-7]$/.test(style.color) ? COURSE_SLOTS[Number(style.color)]!.dot : null;
       const grads = engine.current.theme.cardGradients;
       const grad = !slot && grads?.length && settings.themeLms ? grads[i % grads.length]! : null;
-      paint(ref.heroEl, slot, grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : null);
+      const art = !slot && settings.themeLms ? engine.current.theme.art : undefined;
+      // Each card starts the artwork on a different color.
+      const turn = art ? i % art.colors.length : 0;
+      paint(ref.heroEl, slot, art ? artUrl(art, [...art.colors.slice(turn), ...art.colors.slice(0, turn)]) : grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : null);
     }
 
     // Grade badge

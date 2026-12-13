@@ -8,7 +8,7 @@ what-if, command palette, focus timer and notes. Built with WXT 0.21 (`srcDir: s
 - `npm run build` → unpacked extension in `dist/chrome-mv3` (load in `chrome://extensions`)
 - `npm test` → Vitest (pure logic: grades, GPA, ICS, task merging, themes, adapters, parsing)
 - `npm run compile` → `tsc --noEmit`
-- `npm run size` → gzipped size report; fails above 150 KB total or 50 KB for the content script
+- `npm run size` → gzipped size report; fails above 160 KB total or 52 KB for the content script
 - `npm run icons` → regenerate `src/ui/icons.ts` from `lucide-static`
 
 ## Architecture

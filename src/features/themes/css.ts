@@ -1,3 +1,4 @@
+import { artUrl, pageArtColors } from './art';
 import type { CardColorMode, CardDensity, GridColumns } from '../../core/storage';
 import type { Platform } from '../../core/types';
 import { contrast, mix } from './contrast';
@@ -372,10 +373,12 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   if (platform === 'canvas') vars['--bk-calendar-theme'] = 'on';
   const bg = theme.background;
   const hasImage = !!(bg && opts.backgroundUrl);
+  const art = !hasImage && theme.art;
+  const layered = hasImage || !!art;
   // With a background image, page-level surfaces turn transparent and cards go slightly
   // translucent so the image shows through without hurting legibility.
-  const pageBg = hasImage ? 'transparent' : 'var(--bk-bg)';
-  const cardBg = hasImage
+  const pageBg = layered ? 'transparent' : 'var(--bk-bg)';
+  const cardBg = layered
     ? `color-mix(in srgb, var(--bk-surface) 94%, transparent)`
     : 'var(--bk-surface)';
   let css = `:root{${varsToCss(vars)}--bk-page-bg:${pageBg};--bk-card-bg:${cardBg};color-scheme:${theme.mode}}`;
@@ -390,6 +393,9 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   const rich = RICH_CONTENT[platform];
   if (rich) css += richContentCss(rich, theme.mode);
   if (opts.polish) css += buildPolishCss(platform, opts.polish, true);
+  if (art) {
+    css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, pageArtColors(art, theme.colors.bg))} center/cover}`;
+  }
   if (hasImage && bg) {
     const url = opts.backgroundUrl!.replace(/["\\\n]/g, '');
     css += `html body::before{content:"";position:fixed;inset:-${bg.blur * 2}px;z-index:-2;pointer-events:none;

@@ -1,3 +1,4 @@
+import { artUrl } from '../features/themes/art';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { browser } from 'wxt/browser';
@@ -78,7 +79,7 @@ export function ThemePreview({ theme }: { theme: Theme }) {
   const c = theme.colors;
   const dots = [...(theme.cardGradients ?? []).map(([from]) => from), ...COURSE_SLOTS.map((s) => s.dot)].slice(0, 2);
   return (
-    <span class="block rounded-md p-2" style={{ background: c.bg }} aria-hidden="true">
+    <span class="block rounded-md p-2" style={{ background: theme.art ? `${artUrl(theme.art)} center / cover` : c.bg }} aria-hidden="true">
       <span class="flex flex-col rounded-md border px-2 py-1.5" style={{ background: c.surface, borderColor: c.border }}>
         <span class="flex items-center justify-between">
           <span class="text-[13px] leading-none font-semibold" style={{ color: c.text }}>Aa</span>

@@ -1,3 +1,4 @@
+import { artUrl } from '../../features/themes/art';
 import { storage } from '#imports';
 import { useEffect, useState } from 'preact/hooks';
 import { imageKey } from '../../core/storage';
@@ -183,7 +184,7 @@ function ThemePreview({ theme: t, image }: { theme: Theme; image: string | null 
   const r = `${t.radius}px`;
   const bg = t.background;
   return (
-    <div class="relative overflow-hidden rounded-card border border-bk-border" style={{ background: c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
+    <div class="relative overflow-hidden rounded-card border border-bk-border" style={{ background: t.art ? `${artUrl(t.art)} center / cover` : c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
       {image && bg ? (
         <>
           <div class="absolute -inset-6" style={{ background: `url("${image.replace(/"/g, '')}") center/cover`, filter: `brightness(${bg.brightness}%) blur(${bg.blur}px)` }} />
@@ -191,7 +192,7 @@ function ThemePreview({ theme: t, image }: { theme: Theme; image: string | null 
         </>
       ) : null}
       <div class="relative flex flex-col gap-3 p-4">
-        <div class="flex items-center gap-2 font-semibold">
+        <div class="flex items-center gap-2 self-start rounded-md px-2 py-1 font-semibold" style={{ background: c.surface }}>
           <span style={{ color: c.accent }}>■</span>{t.name || 'Preview'}
         </div>
         <div class="flex gap-2">

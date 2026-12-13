@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { artUrl, pageArtColors } from '../src/features/themes/art';
 import { BUILT_IN_THEMES, DEFAULT_DARK, DEFAULT_LIGHT } from '../src/features/themes/presets';
 import { auditColors, contrast, luminance, mix } from '../src/features/themes/contrast';
 import { exportTheme, importTheme, safeImageUrl, ThemeImportError } from '../src/features/themes/serialize';
@@ -93,6 +94,25 @@ describe('built-in themes', () => {
   it('assigns stable course slots', () => {
     expect(courseSlot('https://x.instructure.com|101')).toBe(courseSlot('https://x.instructure.com|101'));
     expect(courseSlot('anything', '3')).toBe(3);
+  });
+});
+
+describe('artwork themes', () => {
+  const arty = BUILT_IN_THEMES.filter((t) => t.art);
+
+  it.each(arty.map((t) => [t.id, t] as const))('%s keeps page text readable over the artwork', (_id, theme) => {
+    for (const bg of pageArtColors(theme.art!, theme.colors.bg)) {
+      expect(contrast(theme.colors.text, bg)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(theme.colors.muted, bg)).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('draws both styles and survives a share code', () => {
+    expect(new Set(arty.map((t) => t.art!.style))).toEqual(new Set(['dither', 'halftone']));
+    for (const theme of arty) {
+      expect(artUrl(theme.art!)).toMatch(/^url\("data:image\/svg\+xml,[^"]+"\)$/);
+      expect(importTheme(exportTheme(theme)).art).toEqual(theme.art);
+    }
   });
 });
 
