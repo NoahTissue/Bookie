@@ -1,16 +1,112 @@
 import { mix } from './contrast';
 import type { ThemeArt } from './types';
 
-/** The colors behind a whole page: washed toward the theme background so text stays readable. */
+export const ART_KINDS = ['mesh', 'synth', 'dunes', 'topo', 'cosmos'] as const;
+
+/** Softer colors for pages without a frosted content panel, so text stays readable. */
 export const pageArtColors = (art: ThemeArt, bg: string): string[] => art.colors.map((c) => mix(bg, c, 0.3));
 
-/** A CSS `url(…)` for a smooth top-to-bottom gradient with soft film grain, drawn at the size it
- * will be shown so the grain never stretches. Colors are validated hex, so URI encoding is enough. */
-export function artUrl(art: ThemeArt, w: number, h: number, colors: string[] = art.colors): string {
-  const stops = colors.map((c, i) => `<stop offset="${i / (colors.length - 1)}" stop-color="${c}"/>`).join('');
-  // Low frequency, one octave and a slight blur give large, soft grain; the matrix turns it gray and adds contrast.
-  const grain = '<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".35" numOctaves="1"/><feGaussianBlur stdDeviation=".8"/><feColorMatrix type="matrix" values="2.6 0 0 0 -.8 2.6 0 0 0 -.8 2.6 0 0 0 -.8 0 0 0 0 1"/></filter>';
-  const size = `width="${w}" height="${h}"`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice"><linearGradient id="g" x2="0" y2="1">${stops}</linearGradient>${grain}<rect ${size} fill="url(#g)"/><rect ${size} filter="url(#n)" opacity=".4" style="mix-blend-mode:soft-light"/></svg>`;
+type Scene = (c: string[], w: number, h: number, rand: () => number) => string;
+
+const rect = (w: number, h: number, fill: string, y = 0) => `<path fill="${fill}" d="M0 ${y}h${w}v${h}H0z"/>`;
+const circle = (x: number, y: number, r: number, fill: string, more = '') => `<circle cx="${x | 0}" cy="${y | 0}" r="${r.toFixed(1)}" fill="${fill}"${more}/>`;
+const vertical = (id: string, from: string, to: string) => `<linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient>`;
+
+/** Big soft pools of light that melt into each other. */
+function blobs(colors: string[], w: number, h: number, rand: () => number, strength = 1): string {
+  let out = '';
+  for (let i = 0; i < 7; i++) {
+    const color = colors[i % colors.length];
+    out += `<radialGradient id="b${i}"><stop stop-color="${color}" stop-opacity="${strength}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`
+      + circle(rand() * w, rand() * h, Math.max(w, h) * (0.25 + rand() * 0.3), `url(#b${i})`);
+  }
+  return out;
+}
+
+function stars(w: number, h: number, rand: () => number, count: number): string {
+  let out = '';
+  for (let i = 0; i < count; i++) out += circle(rand() * w, rand() * h, rand() ** 4 * 2 + 0.4, '#FFFFFF', ` opacity="${(0.3 + rand() * 0.7).toFixed(2)}"`);
+  return out;
+}
+
+const SCENES: Record<ThemeArt['kind'], Scene> = {
+  mesh: ([base, ...rest], w, h, rand) => rect(w, h, base!) + blobs(rest, w, h, rand),
+
+  // Striped sun sinking into a neon grid.
+  synth: ([sky, haze, neon, gold], w, h, rand) => {
+    const horizon = h * 0.72;
+    const r = h * 0.3;
+    const x = w * (0.66 + rand() * 0.1);
+    let bars = '';
+    for (let i = 0; i < 6; i++) bars += `<path d="M${x - r} ${horizon - r * 0.75 + i * r * 0.14}h${2 * r}v${1 + i * r * 0.016}h-${2 * r}z"/>`;
+    let grid = '';
+    for (let i = 1; i < 12; i++) grid += `M0 ${horizon + (h - horizon) * (i / 11) ** 2}H${w}`;
+    for (let i = -14; i <= 14; i++) grid += `M${w / 2 + i * w * 0.012} ${horizon}L${w / 2 + i * w * 0.14} ${h}`;
+    const peaks = (from: number, to: number) => {
+      let d = `M${from} ${horizon}`;
+      for (let i = 1; i < 8; i++) d += `L${from + ((to - from) * i) / 8} ${horizon - h * (i % 2 ? 0.06 + rand() * 0.14 : 0.02)}`;
+      return `<path fill="${sky}" stroke="${neon}" stroke-width="1.5" d="${d}L${to} ${horizon}z"/>`;
+    };
+    return vertical('s', sky!, haze!) + vertical('o', gold!, neon!) + rect(w, h, 'url(#s)') + stars(w, horizon * 0.7, rand, 70)
+      + circle(x, horizon - r * 0.55, r * 1.5, neon!, ' opacity=".18"')
+      + `<mask id="m">${rect(w, h, '#fff')}<g fill="#000">${bars}</g></mask>` + circle(x, horizon - r * 0.55, r, 'url(#o)', ' mask="url(#m)"')
+      + peaks(0, w * 0.36) + peaks(w * 0.88, w) + rect(w, h - horizon, sky!, horizon)
+      + `<path fill="none" stroke="${neon}" stroke-width="1.2" opacity=".8" d="${grid}"/>`;
+  },
+
+  // Layered paper-cut dunes under a low moon.
+  dunes: ([night, rose, sand, glow], w, h, rand) => {
+    const x = w * (0.2 + rand() * 0.6);
+    let out = vertical('s', night!, rose!) + rect(w, h, 'url(#s)') + stars(w, h * 0.45, rand, 60)
+      + circle(x, h * 0.34, h * 0.24, glow!, ' opacity=".15"') + circle(x, h * 0.34, h * 0.13, glow!);
+    for (let i = 0; i < 6; i++) {
+      const y = h * (0.5 + i * 0.085);
+      const lift = () => (y - h * (0.02 + rand() * 0.16)).toFixed(0);
+      const color = mix(sand!, night!, i / 5.5);
+      out += `<path fill="${color}" stroke="${glow}" stroke-opacity=".35" d="M0 ${y}C${w * 0.2} ${lift()} ${w * 0.3} ${lift()} ${w * 0.5} ${y}S${w * 0.8} ${lift()} ${w} ${lift()}V${h}H0z"/>`;
+    }
+    return out;
+  },
+
+  // Glowing contour lines, like a survey map of somewhere that doesn't exist.
+  topo: ([ink, low, high, mark], w, h, rand) => {
+    let out = rect(w, h, ink!) + blobs([low!], w, h, rand, 0.22);
+    for (let peak = 0; peak < 3; peak++) {
+      const x = rand() * w;
+      const y = rand() * h;
+      const phase = rand() * 6;
+      for (let ring = 1; ring < 17; ring++) {
+        let d = '';
+        for (let i = 0; i < 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          const r = ring * h * 0.045 * (1 + 0.2 * Math.sin(3 * a + phase + ring * 0.18) + 0.1 * Math.sin(5 * a - phase));
+          d += `${i ? 'L' : 'M'}${(x + r * Math.cos(a)).toFixed(0)} ${(y + r * Math.sin(a)).toFixed(0)}`;
+        }
+        out += `<path fill="none" stroke="${ring % 5 ? mix(high!, low!, ring / 17) : mark}" stroke-width="${ring % 5 ? 1 : 2}" opacity="${(1 - ring / 20).toFixed(2)}" d="${d}z"/>`;
+      }
+    }
+    return out;
+  },
+
+  // Nebula, starfield and one ringed planet.
+  cosmos: ([space, violet, flare, ice], w, h, rand) => {
+    const x = w * (0.68 + rand() * 0.2);
+    const y = h * (0.55 + rand() * 0.2);
+    const r = h * 0.14;
+    const ring = `<ellipse cx="${x}" cy="${y}" rx="${r * 2}" ry="${r * 0.45}" fill="none" stroke="${ice}" stroke-width="${r * 0.1}" transform="rotate(-18 ${x} ${y})"`;
+    return rect(w, h, space!) + blobs([violet!, flare!, violet!], w, h, rand, 0.6) + stars(w, h, rand, 220)
+      + vertical('p', ice!, violet!) + ring + ' opacity=".45"/>' + circle(x, y, r, 'url(#p)')
+      + ring + ` stroke-dasharray="${r * 4.2} ${r * 20}"/>`;
+  },
+};
+
+/** A CSS `url(…)` for a theme's scene, drawn at the size it will be shown. `seed` varies the
+ * composition, so neighboring cards differ. Colors are validated hex, so URI encoding is enough. */
+export function artUrl(art: ThemeArt, w: number, h: number, seed = 0, colors: string[] = art.colors): string {
+  let state = 7 + seed * 7919;
+  const rand = () => (state = (state * 16807) % 2147483647) / 2147483647;
+  // A whisper of grain keeps the smooth fades from banding.
+  const grain = `<filter id="n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter><path filter="url(#n)" opacity=".16" style="mix-blend-mode:overlay" d="M0 0h${w}v${h}H0z"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice">${SCENES[art.kind](colors, w, h, rand)}${grain}</svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

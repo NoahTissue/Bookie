@@ -394,7 +394,11 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   if (rich) css += richContentCss(rich, theme.mode);
   if (opts.polish) css += buildPolishCss(platform, opts.polish, true);
   if (art) {
-    css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, globalThis.innerWidth || 1440, globalThis.innerHeight || 900, pageArtColors(art, theme.colors.bg))} center/cover}`;
+    css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, globalThis.innerWidth || 1440, globalThis.innerHeight || 900, 0, platform === 'canvas' ? art.colors : pageArtColors(art, theme.colors.bg))} center/cover}`;
+  }
+  // Full-strength art, with the course content on frosted glass so it stays readable.
+  if (art && platform === 'canvas') {
+    css += `.ic-Layout-contentMain{background:color-mix(in srgb,var(--bk-bg) 82%,transparent)${I};border:1px solid color-mix(in srgb,var(--bk-text) 14%,transparent);border-radius:18px;margin:14px${I}}`;
   }
   if (hasImage && bg) {
     const url = opts.backgroundUrl!.replace(/["\\\n]/g, '');

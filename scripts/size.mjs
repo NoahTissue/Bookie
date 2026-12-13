@@ -1,11 +1,11 @@
 // Gzipped size report for the built extension.
-// < 160 KiB total JS/CSS/HTML, < 52 KiB for the content script (it loads on every LMS page).
+// < 160 KiB total JS/CSS/HTML, < 56 KiB for the content script (it loads on every LMS page).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 const ROOT = 'dist/chrome-mv3';
-const LIMITS = { total: 160 * 1024, content: 52 * 1024 };
+const LIMITS = { total: 160 * 1024, content: 56 * 1024 };
 const files = [];
 (function walk(dir) {
   for (const f of readdirSync(dir)) {

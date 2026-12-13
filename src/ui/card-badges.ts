@@ -133,9 +133,8 @@ export function decorateCards(
       const grads = engine.current.theme.cardGradients;
       const grad = !slot && grads?.length && settings.themeLms ? grads[i % grads.length]! : null;
       const art = !slot && settings.themeLms ? engine.current.theme.art : undefined;
-      // Each card starts the artwork on a different color.
-      const turn = art ? i % art.colors.length : 0;
-      paint(ref.heroEl, slot, art ? artUrl(art, ref.heroEl.clientWidth || 260, ref.heroEl.clientHeight || 146, [...art.colors.slice(turn), ...art.colors.slice(0, turn)]) : grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : null);
+      // Each card gets its own composition of the scene.
+      paint(ref.heroEl, slot, art ? artUrl(art, ref.heroEl.clientWidth || 260, ref.heroEl.clientHeight || 146, i + 1) : grad ? `linear-gradient(135deg, ${grad[0]}, ${grad[1]})` : null);
     }
 
     // Grade badge

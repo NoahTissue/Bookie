@@ -25,8 +25,9 @@ export interface ThemeBackground {
   dim: number;
 }
 
-/** Generated artwork: a grainy gradient through two to five colors. */
+/** Generated artwork: a drawn scene in four colors. */
 export interface ThemeArt {
+  kind: 'mesh' | 'synth' | 'dunes' | 'topo' | 'cosmos';
   colors: string[];
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { artUrl, pageArtColors } from '../src/features/themes/art';
+import { ART_KINDS, artUrl, pageArtColors } from '../src/features/themes/art';
 import { BUILT_IN_THEMES, DEFAULT_DARK, DEFAULT_LIGHT } from '../src/features/themes/presets';
 import { auditColors, contrast, luminance, mix } from '../src/features/themes/contrast';
 import { exportTheme, importTheme, safeImageUrl, ThemeImportError } from '../src/features/themes/serialize';
@@ -107,8 +107,9 @@ describe('artwork themes', () => {
     }
   });
 
-  it('draws a grainy gradient and survives a share code', () => {
-    expect(decodeURIComponent(artUrl(arty[0]!.art!, 300, 200))).toContain('feTurbulence');
+  it('draws every scene and survives a share code', () => {
+    expect(new Set(arty.map((t) => t.art!.kind))).toEqual(new Set(ART_KINDS));
+    for (const t of arty) expect(decodeURIComponent(artUrl(t.art!, 300, 200))).not.toMatch(/NaN|undefined/);
     for (const theme of arty) {
       expect(artUrl(theme.art!, 300, 200)).toMatch(/^url\("data:image\/svg\+xml,[^"]+"\)$/);
       expect(importTheme(exportTheme(theme)).art).toEqual(theme.art);
