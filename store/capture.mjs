@@ -215,15 +215,17 @@ try {
   await promo.setViewportSize({ width: 440, height: 280 });
   const wordmark = `data:image/png;base64,${(await readFile('assets/bookie-wordmark.png')).toString('base64')}`;
   await promo.setContent(`<!doctype html><html lang="en"><meta charset="utf-8">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parkinsans:wght@700;800&display=block">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parkinsans:wght@600;700;800&display=block">
   <style>
-    body{margin:0;width:440px;height:280px;overflow:hidden;position:relative;background:#fff;font-family:Parkinsans,system-ui,sans-serif;font-weight:800;color:${blue}}
-    .mark{position:absolute;left:-42px;top:36px;width:300px;height:106px}
-    h1{position:absolute;left:26px;top:143px;margin:0;font-size:27px;line-height:1.35;letter-spacing:-.6px;white-space:nowrap}
-    h1 b{display:inline-block;font-size:42px;line-height:1;color:#C65815;transform:rotate(-4deg)}
-    h1 em{font-style:normal;font-size:42px;line-height:1;color:#E5383B}
-    .book{position:absolute;right:20px;top:72px;width:112px;height:136px;object-fit:contain;filter:drop-shadow(0 6px 8px #15182026)}
-  </style><img class="mark" src="${wordmark}" alt="Bookie"><h1>The <b>Best</b><br>Version of <em>Canvas</em></h1><img class="book" src="${logo}" alt=""></html>`, { waitUntil: 'networkidle' });
+    body{margin:0;width:440px;height:280px;overflow:hidden;position:relative;background:#fff;font-family:Parkinsans,system-ui,sans-serif;font-weight:800;color:#151820}
+    .mark{position:absolute;left:-38px;top:8px;width:260px;height:92px}
+    h1{position:absolute;left:24px;top:165px;margin:0;font-size:31px;line-height:1.18;letter-spacing:-.8px;white-space:nowrap}
+    h1 span{color:${blue}}h1 b{color:#C65815}
+    ul{position:absolute;left:24px;top:114px;margin:0;padding:0;list-style:none;display:flex;gap:7px}
+    li{padding:7px 11px;border-radius:99px;font-size:14px;font-weight:700;white-space:nowrap}
+    .book{position:absolute;right:30px;top:12px;width:72px;height:88px;object-fit:contain;transform:rotate(6deg);filter:drop-shadow(0 6px 8px #15182026)}
+  </style><img class="mark" src="${wordmark}" alt="Bookie"><h1>and make <span>Canvas</span><br>totally <b>yours</b></h1><img class="book" src="${logo}" alt="">
+  <ul><li style="background:#FFF0C2;color:#6B4A00">Fast</li><li style="background:#DDF3E4;color:#14603A">Lightweight</li><li style="background:#E3E9FD;color:#2743B0">Open source</li><li style="background:#FDE2E4;color:#A51D2D">Free</li></ul></html>`, { waitUntil: 'networkidle' });
   await promo.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
   await save(promo, 'promo-small-440x280.png');
   await promo.close();
