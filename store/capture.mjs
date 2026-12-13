@@ -47,7 +47,7 @@ if (process.argv.includes('--icons')) {
         }
       }
       const width = right - left + 1, height = bottom - top + 1;
-      const scale = 96 / Math.max(width, height);
+      const scale = 128 / Math.max(width, height);
       const w = Math.round(width * scale), h = Math.round(height * scale);
       const target = document.createElement('canvas');
       target.width = target.height = 128;
