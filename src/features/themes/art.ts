@@ -1,7 +1,7 @@
 import { mix } from './contrast';
 import type { ThemeArt } from './types';
 
-export const ART_KINDS = ['mesh', 'synth', 'dunes', 'topo', 'cosmos'] as const;
+export const ART_KINDS = ['mesh', 'synth', 'dunes', 'topo', 'cosmos', 'city', 'reef', 'bloom'] as const;
 
 /** Softer colors for pages without a frosted content panel, so text stays readable. */
 export const pageArtColors = (art: ThemeArt, bg: string): string[] => art.colors.map((c) => mix(bg, c, 0.3));
@@ -97,6 +97,64 @@ const SCENES: Record<ThemeArt['kind'], Scene> = {
     return rect(w, h, space!) + blobs([violet!, flare!, violet!], w, h, rand, 0.6) + stars(w, h, rand, 220)
       + vertical('p', ice!, violet!) + ring + ' opacity=".45"/>' + circle(x, y, r, 'url(#p)')
       + ring + ` stroke-dasharray="${r * 4.2} ${r * 20}"/>`;
+  },
+
+  // Three rows of towers with their windows still on.
+  city: ([night, dusk, neon, warm], w, h, rand) => {
+    let out = vertical('s', night!, dusk!) + rect(w, h, 'url(#s)') + stars(w, h * 0.5, rand, 50) + circle(w * (0.15 + rand() * 0.7), h * 0.24, h * 0.09, warm!);
+    for (let row = 0; row < 3; row++) {
+      const size = h * (0.012 + row * 0.004);
+      let lit = '';
+      for (let x = -rand() * 20; x < w;) {
+        const width = h * (0.07 + rand() * 0.09);
+        const top = h * (0.38 + row * 0.16 + rand() * 0.18);
+        out += `<path fill="${mix(dusk!, night!, 0.35 + row * 0.3)}" d="M${x.toFixed(0)} ${h}V${top.toFixed(0)}h${width.toFixed(0)}V${h}z"/>`;
+        for (let wy = top + size * 2; wy < Math.min(h, top + h * 0.3); wy += size * 2.6) {
+          for (let wx = x + size; wx < x + width - size * 1.5; wx += size * 2.2) {
+            if (rand() < 0.22) lit += `M${wx.toFixed(0)} ${wy.toFixed(0)}h${size.toFixed(1)}v${(size * 1.3).toFixed(1)}h-${size.toFixed(1)}z`;
+          }
+        }
+        x += width + h * 0.008;
+      }
+      out += `<path fill="${row === 1 ? neon : warm}" opacity="${0.45 + row * 0.25}" d="${lit}"/>`;
+    }
+    return out;
+  },
+
+  // Sunbeams, bubbles and kelp under the surface.
+  reef: ([abyss, water, light, coral], w, h, rand) => {
+    let out = vertical('s', water!, abyss!) + vertical('r', light!, water!) + rect(w, h, 'url(#s)');
+    for (let i = 0; i < 7; i++) {
+      const x = rand() * w;
+      const spread = h * (0.05 + rand() * 0.14);
+      out += `<path fill="url(#r)" opacity="${(0.1 + rand() * 0.18).toFixed(2)}" d="M${x} 0h${spread * 0.5}L${x + spread - h * 0.25} ${h}h-${spread * 1.6}z"/>`;
+    }
+    for (let i = 0; i < 40; i++) out += circle(rand() * w, rand() * h, h * (0.004 + rand() ** 3 * 0.022), 'none', ` stroke="${light}" opacity=".55"`);
+    for (let i = 0; i < 26; i++) {
+      const x = (i / 25) * w + rand() * 20;
+      const tall = h * (0.08 + rand() * 0.3);
+      const sway = h * 0.06 * (rand() - 0.5) * 2;
+      out += `<path fill="none" stroke="${i % 3 ? mix(water!, abyss!, 0.7) : coral}" stroke-width="${h * 0.018}" stroke-linecap="round" d="M${x} ${h}q${sway} -${tall / 2} 0 -${tall}"/>`;
+    }
+    return out;
+  },
+
+  // A snow-capped mountain in blossom season.
+  bloom: ([sky, blush, stone, petal], w, h, rand) => {
+    const x = w * (0.55 + rand() * 0.2);
+    const peak = h * 0.42;
+    const slope = (dx: number) => `${x + dx * h} ${peak + Math.abs(dx) * h * 0.62}`;
+    let out = vertical('s', sky!, blush!) + rect(w, h, 'url(#s)') + circle(x - h * 0.3, h * 0.3, h * 0.16, petal!, ' opacity=".75"')
+      + `<path fill="${stone}" d="M${slope(-1)}L${slope(-0.09)}h${h * 0.18}L${slope(1)}V${h}H${x - h}z"/>`
+      + `<path fill="#FFFFFF" d="M${slope(-0.09)}h${h * 0.18}L${slope(0.25)}l-${h * 0.08} -${h * 0.04}l-${h * 0.07} ${h * 0.06}l-${h * 0.08} -${h * 0.06}l-${h * 0.09} ${h * 0.05}L${slope(-0.25)}z"/>`
+      + `<path fill="${mix(stone!, sky!, 0.45)}" d="M0 ${h * 0.86}Q${w * 0.3} ${h * 0.74} ${w * 0.6} ${h * 0.88}T${w} ${h * 0.84}V${h}H0z"/>`;
+    for (let i = 0; i < 90; i++) {
+      const px = rand() * w;
+      const py = rand() * h;
+      const r = h * (0.006 + rand() * 0.012);
+      out += `<ellipse cx="${px | 0}" cy="${py | 0}" rx="${r.toFixed(1)}" ry="${(r * 0.55).toFixed(1)}" fill="${petal}" transform="rotate(${(rand() * 180) | 0} ${px | 0} ${py | 0})"/>`;
+    }
+    return out;
   },
 };
 

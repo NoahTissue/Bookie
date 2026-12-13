@@ -27,7 +27,7 @@ export interface ThemeBackground {
 
 /** Generated artwork: a drawn scene in four colors. */
 export interface ThemeArt {
-  kind: 'mesh' | 'synth' | 'dunes' | 'topo' | 'cosmos';
+  kind: 'mesh' | 'synth' | 'dunes' | 'topo' | 'cosmos' | 'city' | 'reef' | 'bloom';
   colors: string[];
 }
 
