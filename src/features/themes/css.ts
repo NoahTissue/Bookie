@@ -394,7 +394,7 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   if (rich) css += richContentCss(rich, theme.mode);
   if (opts.polish) css += buildPolishCss(platform, opts.polish, true);
   if (art) {
-    css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, pageArtColors(art, theme.colors.bg))} center/cover}`;
+    css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, globalThis.innerWidth || 1440, globalThis.innerHeight || 900, pageArtColors(art, theme.colors.bg))} center/cover}`;
   }
   if (hasImage && bg) {
     const url = opts.backgroundUrl!.replace(/["\\\n]/g, '');

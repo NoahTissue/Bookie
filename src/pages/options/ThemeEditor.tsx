@@ -184,7 +184,7 @@ function ThemePreview({ theme: t, image }: { theme: Theme; image: string | null 
   const r = `${t.radius}px`;
   const bg = t.background;
   return (
-    <div class="relative overflow-hidden rounded-card border border-bk-border" style={{ background: t.art ? `${artUrl(t.art)} center / cover` : c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
+    <div class="relative overflow-hidden rounded-card border border-bk-border" style={{ background: t.art ? `${artUrl(t.art, 360, 420)} center / cover` : c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
       {image && bg ? (
         <>
           <div class="absolute -inset-6" style={{ background: `url("${image.replace(/"/g, '')}") center/cover`, filter: `brightness(${bg.brightness}%) blur(${bg.blur}px)` }} />
