@@ -16,7 +16,7 @@ export function Icon({ name, size = 16, label, class: cls }: { name: IconName; s
 }
 
 export function BookieLogo() {
-  return <img class="shrink-0" src="/icon/48.png" width={24} height={24} alt="" />;
+  return <img class="h-7 w-auto shrink-0" src="/wordmark.png" alt="Bookie" />;
 }
 
 export function Ring({ ratio, size = 56, stroke = 6, label, celebrate }: { ratio: number; size?: number; stroke?: number; label: string; celebrate?: boolean }) {

@@ -17,7 +17,7 @@ const dateKey = (date) => new Intl.DateTimeFormat('sv-SE', { timeZone: timezoneI
 const caption = (date, options) => new Intl.DateTimeFormat('en-US', { timeZone: timezoneId, ...options }).format(date);
 const today = new Date(`${dateKey(new Date())}T16:20:00Z`);
 const day = (offset) => new Date(today.getTime() + offset * 86_400_000);
-const dueDate = (offset) => `${dateKey(day(offset + 1))}T03:45:00Z`;
+const dueDate = (offset) => `${dateKey(day(offset + 1))}T04:59:00Z`;
 const weekday = (today.getUTCDay() + 6) % 7;
 const mockCourses = [{ ...coursesJson[0], enrollments: [{ ...coursesJson[0].enrollments[0], computed_current_score: 87.93 }] }, ...coursesJson.slice(1)];
 
@@ -95,6 +95,7 @@ try {
   const todos = todoJson.map((item, index) => ({ ...item, assignment: { ...item.assignment, due_at: dueDate(index === 1 ? 0 : 1) } }));
   const json = (body) => ({ contentType: 'application/json', body: `while(1);${JSON.stringify(body)}` });
   await context.route('https://**/*', (route) => {
+    if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(route.request().url())) return route.continue();
     const { origin, pathname } = new URL(route.request().url());
     if (origin !== ORIGIN || route.request().method() !== 'GET') return route.abort();
     if (pathname === '/api/v1/users/self/courses') return route.fulfill(json(mockCourses));
@@ -212,13 +213,18 @@ try {
 
   const promo = await context.newPage();
   await promo.setViewportSize({ width: 440, height: 280 });
-  await promo.setContent(`<!doctype html><html lang="en"><meta charset="utf-8"><style>
-    *{box-sizing:border-box}body{margin:0;background:${paper};color:${ink};font-family:system-ui,sans-serif}
-    main{width:440px;height:280px;padding:30px 29px;display:grid;grid-template-columns:1fr 134px;align-items:center;gap:7px}
-    img{width:134px;height:154px;object-fit:contain;filter:drop-shadow(0 5px 7px #15182020)}
-    p{margin:0 0 12px;color:${blue};font-size:18px;font-weight:750}h1{margin:0;font-size:38px;line-height:.99;letter-spacing:-1.55px;font-weight:760}
-  </style><main><div><p>Bookie</p><h1>A workspace<br>for school</h1></div><img src="${logo}" alt=""></main></html>`);
-  await promo.locator('img').evaluate((image) => image.decode());
+  const wordmark = `data:image/png;base64,${(await readFile('assets/bookie-wordmark.png')).toString('base64')}`;
+  await promo.setContent(`<!doctype html><html lang="en"><meta charset="utf-8">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Parkinsans:wght@700;800&display=block">
+  <style>
+    body{margin:0;width:440px;height:280px;overflow:hidden;position:relative;background:#fff;font-family:Parkinsans,system-ui,sans-serif;font-weight:800;color:${blue}}
+    .mark{position:absolute;left:-42px;top:36px;width:300px;height:106px}
+    h1{position:absolute;left:26px;top:143px;margin:0;font-size:27px;line-height:1.35;letter-spacing:-.6px;white-space:nowrap}
+    h1 b{display:inline-block;font-size:42px;line-height:1;color:#C65815;transform:rotate(-4deg)}
+    h1 em{font-style:normal;font-size:42px;line-height:1;color:#E5383B}
+    .book{position:absolute;right:20px;top:72px;width:112px;height:136px;object-fit:contain;filter:drop-shadow(0 6px 8px #15182026)}
+  </style><img class="mark" src="${wordmark}" alt="Bookie"><h1>The <b>Best</b><br>Version of <em>Canvas</em></h1><img class="book" src="${logo}" alt=""></html>`, { waitUntil: 'networkidle' });
+  await promo.evaluate(() => Promise.all([...document.images].map((image) => image.decode())));
   await save(promo, 'promo-small-440x280.png');
   await promo.close();
 } finally {

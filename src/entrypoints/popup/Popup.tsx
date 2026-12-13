@@ -37,8 +37,7 @@ export function Popup() {
   return (
     <main class="bk-popup flex flex-col gap-3 bg-bk-surface p-3.5">
       <header class="flex shrink-0 items-center gap-2">
-        <BookieLogo />
-        <h1 class="bk-wordmark flex-1 text-base">Bookie</h1>
+        <h1 class="flex-1"><BookieLogo /></h1>
         <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-f="streak" aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => void toggleDarkMode(mode === 'dark')}>
           <Icon name={mode === 'dark' ? 'sun' : 'moon'} />
         </button>

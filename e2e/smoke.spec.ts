@@ -144,8 +144,7 @@ test('popup tabs quick-add a task, switch theme and toggle Canvas polish', async
   // The popup must never scroll sideways.
   expect(await popup.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(420);
   const wordmark = popup.getByRole('heading', { name: 'Bookie', exact: true });
-  await expect(wordmark).toHaveCSS('font-family', /Bookie Parkinsans/);
-  expect(await wordmark.evaluate(async () => (await document.fonts.load('700 16px "Bookie Parkinsans"', 'Bookie')).length)).toBe(1);
+  await expect(wordmark.getByRole('img')).toHaveJSProperty('naturalHeight', 96);
   const settingsButton = popup.getByRole('button', { name: 'Settings', exact: true });
   const buttonSize = await settingsButton.evaluate((button) => ({
     layout: parseFloat(getComputedStyle(button).width),

@@ -75,7 +75,6 @@ export function Layout<T extends string>({ title, nav, route, onRoute, dark, chi
       <aside class="border-b border-bk-border bg-bk-surface p-3 md:sticky md:top-0 md:h-[var(--bk-viewport-height)] md:overflow-y-auto md:border-r md:border-b-0">
         <div class="mb-4 flex items-center gap-2 px-2 pt-1">
           <BookieLogo />
-          <span class="bk-wordmark text-base">Bookie</span>
           <span class="ml-auto text-xs text-bk-muted">{title}</span>
         </div>
         <nav class="flex gap-1 overflow-x-auto md:flex-col" aria-label={title}>

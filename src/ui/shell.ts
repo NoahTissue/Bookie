@@ -110,7 +110,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
       // A press anywhere else in the drawer dismisses the popover.
       onpointerdown: (e: PointerEvent) => { const t = e.target as Node; if (!quick.hidden && !quick.contains(t) && !quickButton.contains(t)) setQuick(false); } },
     h('header', { class: 'drawer-head' },
-      h('span', { class: 'brand' }, brandLogo(), 'Bookie'),
+      h('img', { class: 'brand', alt: 'Bookie', height: 28, src: browser.runtime.getURL('/wordmark.png') }),
       h('span', { class: 'grow' }),
       iconButton('search', 'Command palette (Ctrl+K)', () => palette.toggle()),
       hued('themes', quickButton),

@@ -102,7 +102,6 @@ border-left:1px solid var(--bk-border);box-shadow:var(--bk-elev);visibility:hidd
 .drawer[data-open="true"],.drawer [role=tabpanel],.quick-theme,.breath-box{animation:var(--bk-motion,none) 180ms var(--ease-3)}
 .drawer-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--bk-s2);padding:var(--bk-s3) var(--bk-s4) var(--bk-s2)}
 .brand,.launcher{font-family:"Bookie Parkinsans",var(--bk-font);font-weight:700}
-.brand{display:flex;align-items:center;gap:6px;font-size:16px;color:var(--bk-text)}
 .brand-logo{display:block;flex:none}
 .brand .bk-i{color:var(--bk-muted)}
 .drawer-tabs{padding:0 var(--bk-s4)}

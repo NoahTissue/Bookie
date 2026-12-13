@@ -53,7 +53,7 @@ Use the corresponding text for each permission field shown. Some dashboard versi
 | `notifications` (optional) | Bookie requests notification permission only when the user enables focus notifications. It shows a local notification when a focus or break timer ends. |
 | `host_permissions` | The required HTTPS matches cover vendor-hosted Canvas, Brightspace, Blackboard, MoodleCloud and Google Classroom sites. After the user allows LMS access in Bookie, the content script adds themes and study tools there and reads the data available to the user. Canvas API reads are same-origin HTTPS GET requests. |
 | `optional_host_permissions` | Schools can host their LMS at arbitrary HTTPS hostnames. Bookie requests only the specific school site that the user selects and checks Chrome’s grant before registering its script there. The wildcard declaration lets Chrome accept such a request and does not grant access to other sites. |
-| `web_accessible_resources` | Bookie exposes only its bundled 48px logo and wordmark font for the LMS sidebar. Chrome issues dynamic resource URLs. The HTTPS match supports user-approved school domains. |
+| `web_accessible_resources` | Bookie exposes only its bundled 48px logo, wordmark image and wordmark font for the LMS sidebar. Chrome issues dynamic resource URLs. The HTTPS match supports user-approved school domains. |
 
 ### Remote code
 
@@ -97,7 +97,7 @@ You can test Bookie with a fresh Chrome profile. No UF Canvas login, Google acco
 3. In Settings → Your data, click Try sample planner. Sample week shows fictional assignments and study blocks. Use a task’s Plan on… menu or drag it onto a day. Select Sample grades, change a course's credits or the Target cumulative GPA, then enter Current grade 90%, Final is worth 25%, and Target 90% in the final-score calculator. It displays 90% needed. Changes to the sample reset when you leave it and do not change your planner or school records.
 4. Click Week planner in the Planner navigation to explore the regular full-page workspace. Your sample blocks are absent. Click Agenda to see the personal task you made in the popup.
 5. If you already have Google Classroom access, click Allow LMS access in the popup or in Settings → Your data. Open or reload https://classroom.google.com/ in that profile, then open the Bookie sidebar. Bookie can read visible course names and links from the class list. Classroom supports themes, personal tasks, focus and notes through Bookie. Use the bundled sample in step 3 to test coursework deadlines and grades without a school account.
-6. Optional permissions: in Settings → Focus timer enable desktop notifications to see Chrome’s notification prompt. In Settings → School websites, entering a custom LMS address requests only that HTTPS site. The sidebar uses two bundled web-accessible assets, a logo and a font, with dynamic resource URLs.
+6. Optional permissions: in Settings → Focus timer enable desktop notifications to see Chrome’s notification prompt. In Settings → School websites, entering a custom LMS address requests only that HTTPS site. The sidebar uses three bundled web-accessible assets, a logo, a wordmark and a font, with dynamic resource URLs.
 ```
 
 ## Distribution and submission
