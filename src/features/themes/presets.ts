@@ -1,5 +1,5 @@
 import { mix } from './contrast';
-import type { Theme, ThemeArt, ThemeColors, ThemeMode } from './types';
+import type { Theme, ThemeColors, ThemeMode } from './types';
 
 const KEYS: (keyof ThemeColors)[] = ['bg', 'surface', 'surface2', 'border', 'text', 'muted', 'accent', 'accentText', 'highlight', 'danger', 'success'];
 
@@ -15,9 +15,9 @@ function grid(list: string): { cardGradients: [string, string][] } {
 }
 
 /** Artwork plus matching two-tone swatches and card colors. */
-function art(style: ThemeArt['style'], list: string): Partial<Theme> {
+function art(list: string): Partial<Theme> {
   const colors = list.split(' ').map((c) => `#${c}`);
-  return { art: { style, colors }, cardGradients: colors.map((c, i) => [c, colors[(i + 1) % colors.length]!]) };
+  return { art: { colors }, cardGradients: colors.map((c, i) => [c, colors[(i + 1) % colors.length]!]) };
 }
 
 /** `palette` lists the colors in KEYS order, without the `#`. */
@@ -82,13 +82,13 @@ export const BUILT_IN_THEMES: Theme[] = [
 
   t('high-contrast', 'High Contrast', 'dark', '0A0B10 12141B 1D202A 5E6374 F6F7FB D0D3DE FFE14D 14110A FFE14D FF8A80 7CF29C', { radius: 4 }),
 
-  // Dithered and halftone artwork behind the page and on course cards.
-  t('art-sunset', 'Sunset Dither', 'dark', '191520 272032 342A42 524361 F6EDF8 CFBED7 F7B7CF 10151B F5D06F FF8F8F 7FD4A8', art('dither', '2B1B5E 8B2FA0 FF4F6D FFB347')),
-  t('art-aurora', 'Aurora Dither', 'dark', '0D1922 172836 233644 3D596C EDF6FA B6C9D6 FFD092 10151B FFD166 FF8F85 55D1A6', art('dither', '0B1E4A 0F766E 4ADE80 7C3AED')),
-  t('art-gameboy', 'Pocket Dither', 'light', 'ECF1E8 FDFFF9 E0E9DA B5C4AC 1C271A 485744 553E88 FFFFFF E9D35B B03A2E 3E6B2F', art('dither', 'D8F3A0 8BC34A 3E7B4F 1F4D45')),
-  t('art-synthwave', 'Synthwave Halftone', 'dark', '14111F 20192D 2E243C 4C3A61 F4EDF9 C8B7D9 FFC47C 10151B FFC857 FF8FA3 6FD8A5', art('halftone', '1A1147 6A1FB0 F0428C FFC15E')),
-  t('art-riso', 'Riso Pop', 'light', 'F3F3F1 FFFFFF EFF0F3 C3C8D1 151820 505763 2563EB FFFFFF F2B200 C4262E 15803D', art('halftone', 'FFE45C FF5C8A 3F6BFF')),
-  t('art-sorbet', 'Sorbet Halftone', 'light', 'F6EAF0 FFFBFD EDDFE8 CEB5C4 2A1826 534150 125D63 FFFFFF FFE07A B3261E 2F7A55', art('halftone', 'FFC9DA FFE29A B7EDD6 B9D2FF')),
+  // Grainy gradients behind the page and on course cards.
+  t('art-sunset', 'Sunset Grain', 'dark', '191520 272032 342A42 524361 F6EDF8 CFBED7 F7B7CF 10151B F5D06F FF8F8F 7FD4A8', art('2B1B5E 8B2FA0 FF4F6D FFB347')),
+  t('art-aurora', 'Aurora Grain', 'dark', '0D1922 172836 233644 3D596C EDF6FA B6C9D6 FFD092 10151B FFD166 FF8F85 55D1A6', art('0B1E4A 0F766E 4ADE80 7C3AED')),
+  t('art-gameboy', 'Pocket Grain', 'light', 'ECF1E8 FDFFF9 E0E9DA B5C4AC 1C271A 485744 553E88 FFFFFF E9D35B B03A2E 3E6B2F', art('D8F3A0 8BC34A 3E7B4F 1F4D45')),
+  t('art-synthwave', 'Synthwave Grain', 'dark', '14111F 20192D 2E243C 4C3A61 F4EDF9 C8B7D9 FFC47C 10151B FFC857 FF8FA3 6FD8A5', art('1A1147 6A1FB0 F0428C FFC15E')),
+  t('art-riso', 'Riso Pop', 'light', 'F3F3F1 FFFFFF EFF0F3 C3C8D1 151820 505763 2563EB FFFFFF F2B200 C4262E 15803D', art('FFE45C FF5C8A 3F6BFF')),
+  t('art-sorbet', 'Sorbet Grain', 'light', 'F6EAF0 FFFBFD EDDFE8 CEB5C4 2A1826 534150 125D63 FFFFFF FFE07A B3261E 2F7A55', art('FFC9DA FFE29A B7EDD6 B9D2FF')),
 
   // Pantone color grid. The ids all start with `pantone-`: the pickers group on that.
   t('pantone-cloud-dancer', 'Pantone Cloud Dancer', 'light',

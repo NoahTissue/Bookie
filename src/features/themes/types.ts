@@ -25,9 +25,8 @@ export interface ThemeBackground {
   dim: number;
 }
 
-/** Generated artwork: a dithered or halftone gradient through two to five colors. */
+/** Generated artwork: a grainy gradient through two to five colors. */
 export interface ThemeArt {
-  style: 'dither' | 'halftone';
   colors: string[];
 }
 

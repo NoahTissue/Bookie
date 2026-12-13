@@ -20,7 +20,7 @@ interface Compact {
   r?: number;
   b?: [string, number, number, number];
   g?: string[];
-  a?: [string, ...string[]];
+  a?: string[];
 }
 
 const HEX = /^#?[0-9a-f]{6}$/i;
@@ -52,7 +52,7 @@ export function exportTheme(theme: Theme): string {
   const bg = theme.background;
   if (bg && /^https:\/\//i.test(bg.src)) c.b = [bg.src, bg.brightness, bg.blur, bg.dim];
   if (theme.cardGradients?.length) c.g = theme.cardGradients.map(([a, b]) => a.replace('#', '') + b.replace('#', ''));
-  if (theme.art) c.a = [theme.art.style, ...theme.art.colors.map((x) => x.replace('#', ''))];
+  if (theme.art) c.a = theme.art.colors.map((x) => x.replace('#', ''));
   return PREFIX + b64urlEncode(JSON.stringify(c));
 }
 
@@ -93,7 +93,7 @@ function fromCompact(c: Compact, idFactory: () => string): Theme {
     if (bg && bg.src.startsWith('https:')) theme.background = bg;
   }
   if (Array.isArray(c.g)) theme.cardGradients = cleanGradients(c.g.map((s) => [String(s).slice(0, 6), String(s).slice(6, 12)]));
-  if (Array.isArray(c.a)) theme.art = cleanArt(c.a[0], c.a.slice(1));
+  if (Array.isArray(c.a)) theme.art = cleanArt(c.a);
   return theme;
 }
 
@@ -117,14 +117,14 @@ function fromLong(d: Record<string, unknown>, idFactory: () => string): Theme {
   // A shared theme can't point at someone else's local image key.
   if (bg && bg.src.startsWith('https:')) theme.background = bg;
   if (Array.isArray(d.cardGradients)) theme.cardGradients = cleanGradients(d.cardGradients as unknown[]);
-  const art = d.art as { style?: unknown; colors?: unknown } | undefined;
-  if (Array.isArray(art?.colors)) theme.art = cleanArt(art.style, art.colors);
+  const art = d.art as { colors?: unknown } | undefined;
+  if (Array.isArray(art?.colors)) theme.art = cleanArt(art.colors);
   return theme;
 }
 
-function cleanArt(style: unknown, list: unknown[]): Theme['art'] {
+function cleanArt(list: unknown[]): Theme['art'] {
   const colors = list.slice(0, 5).map(hex).filter((c) => c !== null);
-  return (style === 'dither' || style === 'halftone') && colors.length > 1 ? { style, colors } : undefined;
+  return colors.length > 1 ? { colors } : undefined;
 }
 
 function cleanName(v: unknown): string {

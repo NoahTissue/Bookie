@@ -107,8 +107,8 @@ describe('artwork themes', () => {
     }
   });
 
-  it('draws both styles and survives a share code', () => {
-    expect(new Set(arty.map((t) => t.art!.style))).toEqual(new Set(['dither', 'halftone']));
+  it('draws a grainy gradient and survives a share code', () => {
+    expect(decodeURIComponent(artUrl(arty[0]!.art!, 300, 200))).toContain('feTurbulence');
     for (const theme of arty) {
       expect(artUrl(theme.art!, 300, 200)).toMatch(/^url\("data:image\/svg\+xml,[^"]+"\)$/);
       expect(importTheme(exportTheme(theme)).art).toEqual(theme.art);
