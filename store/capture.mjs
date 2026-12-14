@@ -91,14 +91,13 @@ async function shoot() {
 
     // 1. Before and after: the same dashboard, plain and with Bookie.
     // No To Do column, and Canvas's own card grid, so every card sits in the same spot on both sides.
-    // Bookie insets the page by 14px; the "after" shot is 14px larger so boards.mjs can line it up.
+    // Both shots record where the cards sit, so boards.mjs can line the two halves up card for card.
     await set({ darkMode: 'light', lightThemeId: 'art-holo', showSidebarLauncher: false, gridColumns: 'auto' }, { lmsAccess: false });
-    await visit('/?hero'); await snap('plain');
+    const cards = () => page.$$eval('.ic-DashboardCard', (els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }));
+    await visit('/?hero'); await snap('plain'); const plainCards = await cards();
     await set({ darkMode: 'light', lightThemeId: 'art-holo', gridColumns: 'auto' });
-    const { HERO_INSET } = await import('./boards.mjs');
-    await page.setViewportSize({ width: 1440 + HERO_INSET, height: 900 + HERO_INSET });
     await visit('/?hero', 3000); await click('.launcher'); await click('#bk-tab-themes'); await page.waitForTimeout(800); await snap('holo');
-    await page.setViewportSize({ width: 1440, height: 900 });
+    await writeFile(`${raw}/hero.json`, JSON.stringify({ plain: plainCards, holo: await cards() }));
 
     // 2. Themes, right in the sidebar.
     await set({ darkMode: 'light', lightThemeId: 'art-firstlight' });
