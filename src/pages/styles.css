@@ -22,7 +22,7 @@
   --bk-highlight: #F2B200; --bk-highlight-text: #1A1917; --bk-danger: #C4262E; --bk-success: #15803D; --bk-radius: 8px;
   --bk-font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, sans-serif;
   --bk-elev: 0 16px 40px -8px rgba(0, 0, 0, .22);
-  --bk-spring: linear(0, .118 4.7%, .625 14.4%, .902, 1.008 26.1%, 1.064 32.1%, 1.07 36%, 1.015 53.4%, .995 71.2%, 1);
+  --bk-spring: linear(0, .006, .025 2.8%, .101 6.1%, .539 18.9%, .721 25.3%, .849 31.5%, .937 38.1%, .968 41.8%, .991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001);
   --bk-accent-soft: color-mix(in srgb, var(--bk-accent) 12%, transparent);
 }
 
@@ -61,6 +61,7 @@ html:root {
 [data-f="notes"] { --f: #8B5CF6; }
 [data-f="themes"] { --f: #D6409F; }
 [data-f="streak"] { --f: #B7791F; }
+[data-f="planner"] { --f: #2F7BF6; } [data-f="gpa"] { --f: #059669; } [data-f="breathe"] { --f: #0EA5E9; } [data-f="settings"] { --f: #64748B; }
 [data-f] .bk-icon { color: var(--f); }
 
 @theme inline {
@@ -93,11 +94,11 @@ html:root {
 
 @layer components {
   /* DESIGN.md: 12px cards, 8px controls, hairline rows, no vertical color bars. */
-  .card { border-radius: calc(var(--bk-radius) + 4px); border: 1px solid var(--bk-border); box-shadow: none; }
+  .card { border-radius: calc(var(--bk-radius) + 4px); border: 0; box-shadow: none; }
   /* Bookie cards pad themselves (p-3…p-5); drop Basecoat's header/section child padding. */
   .card > :where(section, div, header, footer) { padding-inline: 0; }
   .btn { border-radius: var(--bk-radius); font-weight: 500; }
-  .btn[data-variant='outline'] { background-color: var(--bk-surface-2); }
+  .btn[data-variant='outline'] { border-color: transparent; background-color: var(--bk-surface-2); }
   .badge { border-radius: 9999px; font-variant-numeric: tabular-nums; }
   /* 38px controls (32px small). Tailwind height utilities still win where a row needs less. */
   .btn:not([data-size]), .btn[data-size='default'] { height: 38px; padding-inline: 14px; }
@@ -105,12 +106,52 @@ html:root {
   .input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), .select { height: 38px; font-size: 14px; }
   .input[type='checkbox']:not([role='switch']) { width: 18px; height: 18px; border-radius: 6px; transition: transform 150ms, background-color 150ms; }
   .input[type='checkbox']:not([role='switch']):active { transform: scale(.88); }
-  /* An accent underline slides to the selected tab: --n tabs, --i selected. */
-  .bk-tabs { position: relative; display: flex; border-bottom: 1px solid var(--bk-border); }
-  .bk-tabs::before { content: ""; position: absolute; left: 0; bottom: -1px; height: 2px; margin: 0 12px; width: calc(100% / var(--n, 1) - 24px);
-    border-radius: 2px; background: var(--bk-accent); transform: translateX(calc(var(--i, 0) * (100% + 24px))); transition: transform 260ms var(--bk-spring); }
-  .bk-tabs > button { flex: 1; min-width: 0; height: 38px; font-size: 13px; font-weight: 500; color: var(--bk-muted); cursor: pointer; transition: color 150ms; }
-  .bk-tabs > button:hover, .bk-tabs > button[aria-selected="true"] { color: var(--bk-text); }
+  /* Tabs and segmented controls: a raised thumb springs to the selected option (--n options, --i selected). */
+  .bk-tabs, .bk-seg { position: relative; display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); padding: 4px; border-radius: 16px;
+    background: color-mix(in srgb, var(--bk-text) 7%, var(--bk-bg)); }
+  .bk-tabs::before, .bk-seg::before { content: ""; position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / var(--n, 1)); border-radius: 12px;
+    background: var(--bk-surface); box-shadow: 0 1px 2px rgba(0, 0, 0, .1), 0 4px 12px -4px rgba(0, 0, 0, .2);
+    transform: translateX(calc(var(--i, 0) * 100%)); transition: transform 520ms var(--bk-spring), opacity 200ms; }
+  .bk-tabs > button, .bk-seg > button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; border-radius: 12px;
+    color: var(--bk-muted); font-weight: 600; cursor: pointer; transition: color 150ms, transform 300ms cubic-bezier(.34, 1.56, .64, 1); }
+  .bk-tabs > button { flex-direction: column; gap: 3px; height: 52px; font-size: 12px; }
+  .bk-tabs > button > span:first-child { margin: 0; }
+  .bk-tabs > button:hover, .bk-tabs > button[aria-selected="true"], .bk-seg > button:hover, .bk-seg > button[aria-pressed="true"] { color: var(--bk-text); }
+  .bk-tabs > button:not([aria-selected="true"]) .bk-icon { color: inherit; }
+  .bk-tabs > button:active, .bk-seg > button:active { transform: scale(.9); transition-duration: 90ms; }
+  .bk-tabs > button[aria-selected="true"] .bk-icon { animation: bk-hop 420ms cubic-bezier(.34, 1.56, .64, 1); }
+  .bk-seg { padding: 3px; border-radius: 11px; }
+  .bk-seg::before { top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / var(--n, 1)); border-radius: 8px; }
+  .bk-seg[data-none]::before { opacity: 0; }
+  .bk-seg > button { height: 30px; padding: 0 8px; border-radius: 8px; font-size: 13px; white-space: nowrap; }
+  .bk-seg.lg { border-radius: 13px; } .bk-seg.lg::before { border-radius: 10px; } .bk-seg.lg > button { height: 38px; font-size: 14px; }
+
+  /* Theme tiles. */
+  .bk-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 10px; }
+  .bk-tile { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--bk-muted); cursor: pointer; text-align: left; }
+  /* Same miniature as the sidebar (ui/theme-preview.ts). */
+  .bk-tile-art { display: block; border-radius: 6px; transition: transform 240ms cubic-bezier(.3,1.35,.55,1), box-shadow 160ms ease-out; }
+  .bk-tile:hover .bk-tile-art { transform: translateY(-2px); }
+  .bk-tile:active .bk-tile-art { transform: scale(.95); transition-duration: 80ms; }
+  .bk-tile[aria-pressed="true"] .bk-tile-art { box-shadow: 0 0 0 2px var(--bk-bg), 0 0 0 4px var(--bk-accent); }
+  .bk-tile-caption { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 2px; font-size: 12px; font-weight: 550; }
+  .bk-tile-check { display: none; place-items: center; flex: none; width: 16px; height: 16px; border-radius: 50%; background: var(--bk-accent); color: var(--bk-accent-text); }
+  .bk-tile[aria-pressed="true"] .bk-tile-check { display: grid; animation: bk-tile-check 260ms cubic-bezier(.3,1.35,.55,1) both; }
+  @keyframes bk-tile-check { from { opacity: 0; transform: scale(.5); } }
+  .bk-tile[aria-pressed="true"] { color: var(--bk-text); }
+
+  /* Grouped lists and "More" tiles. */
+  .bk-group { display: flex; flex-direction: column; padding: 2px 14px; border: 0; border-radius: 16px; background: var(--bk-surface); }
+  .bk-group > * + * { border-top: 1px solid var(--bk-border); }
+  .bk-eyebrow { margin: 0 0 8px 4px; font-size: 12.5px; font-weight: 650; color: var(--bk-muted); }
+  .bk-more { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bk-more > button { display: flex; flex-direction: column; align-items: flex-start; min-height: 104px; padding: 14px; border: 0; border-radius: 18px;
+    background: var(--bk-surface); text-align: left; cursor: pointer; transition: transform 350ms cubic-bezier(.34, 1.56, .64, 1), box-shadow 200ms; }
+  .bk-more > button:hover { transform: translateY(-2px); box-shadow: 0 12px 26px -16px rgba(0, 0, 0, .4); }
+  .bk-more > button:active { transform: scale(.95); transition-duration: 90ms; }
+  .bk-more-ic { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: auto; border-radius: 12px; background: color-mix(in srgb, var(--f) 15%, var(--bk-surface)); }
+  .bk-more strong { display: flex; align-items: center; gap: 4px; margin-top: 12px; font-size: 14.5px; }
+  .bk-more small { font-size: 12.5px; color: var(--bk-muted); }
 
   /* A course is a small dot and its short code. */
   .bk-dot { display: inline-block; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--c-dot, var(--bk-muted)); }
@@ -152,6 +193,7 @@ html:root {
   .bk-spark { color: var(--bk-muted) } .bk-spark-up { color: var(--bk-success) } .bk-spark-down { color: var(--bk-danger) }
 }
 
+@keyframes bk-hop { 40% { transform: translateY(-3px) scale(1.12) } }
 @keyframes bk-check { 0% { transform: scale(.7) } 60% { transform: scale(1.22) } }
 @keyframes slide { from { opacity: .65; translate: 0 6px } }
 @keyframes pop { from { opacity: .65; scale: .98 } }

@@ -195,7 +195,7 @@ describe('injected typography', () => {
   it('is not left on :host, where the host’s inline reset would override it', () => {
     const host = SHADOW_CSS.slice(SHADOW_CSS.indexOf(':host{'), SHADOW_CSS.indexOf('*,*::before'));
     expect(host).not.toMatch(/(^|[;{\n])\s*(font-family|font-size|color):/);
-    expect(SHADOW_CSS).toMatch(/\.launcher,\.drawer,\.overlay,\.breath,\.toast\{font-family:var\(--bk-font\)/);
+    expect(SHADOW_CSS).toMatch(/\.launcher,\.drawer,\.overlay,\.breath,\.toast,\.peek-scrim,\.peek-pill\{font-family:var\(--bk-font\)/);
   });
 });
 

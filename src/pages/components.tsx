@@ -1,16 +1,16 @@
-import { artUrl } from '../features/themes/art';
 import type { ComponentChildren } from 'preact';
-import { useState } from 'preact/hooks';
+import { useCallback, useState } from 'preact/hooks';
 import { browser } from 'wxt/browser';
 import { courseLabel, formatDue } from '../core/util';
 import { patchSettings, type Settings } from '../core/storage';
 import type { Task } from '../core/types';
 import { isOverdue, subtaskProgress } from '../features/todo/aggregate';
 import { addSubtask, deletePersonalTask, removeSubtask, setDone, toggleSubtask } from '../features/todo/actions';
-import { COURSE_SLOTS, courseSlot, slotStyle } from '../features/themes/course-colors';
+import { courseSlot, slotStyle } from '../features/themes/course-colors';
 import { LAYOUT_CHOICES, LAYOUT_TOGGLES, swatches } from '../features/themes/layout';
 import type { Theme, ThemeMode } from '../features/themes/types';
 import { ICONS, PAGE_ICONS, svgIcon, type IconName } from '../ui/icons';
+import { createThemePreview } from '../ui/theme-preview';
 
 export function Icon({ name, size = 16, label, class: cls }: { name: IconName; size?: number; label?: string; class?: string }) {
   return <span class={`inline-flex shrink-0 ${cls ?? ''}`} dangerouslySetInnerHTML={{ __html: svgIcon({ ...ICONS, ...PAGE_ICONS }[name], size, label) }} />;
@@ -57,7 +57,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: {
     >
       {tabs.map((t) => (
         <button key={t.id} type="button" role="tab" id={`tab-${t.id}`} aria-selected={t.id === value} aria-controls={t.id === value ? `panel-${t.id}` : undefined}
-          tabIndex={t.id === value ? 0 : -1} onClick={() => onChange(t.id)} data-f={t.icon ? t.id : undefined}>{t.icon ? <Icon name={t.icon} size={14} class="mr-1.5 align-[-2px]" /> : null}{t.label}</button>
+          tabIndex={t.id === value ? 0 : -1} onClick={() => onChange(t.id)} data-f={t.icon ? t.id : undefined}>{t.icon ? <Icon name={t.icon} size={18} /> : null}<span>{t.label}</span></button>
       ))}
     </div>
   );
@@ -74,28 +74,22 @@ export function SwatchGrid({ theme }: { theme: Theme }) {
   );
 }
 
+/** A theme as the sidebar shows it: a miniature to-do list in its colors, the name, a check when worn. */
+export function ThemeTile({ theme, active, onPick }: { theme: Theme; active: boolean; onPick: () => void }) {
+  return (
+    <button type="button" class="bk-tile" aria-pressed={active} aria-label={`Use ${theme.name} theme`} title={theme.name} onClick={onPick}>
+      <span class="bk-tile-art"><ThemePreview theme={theme} /></span>
+      <span class="bk-tile-caption"><span class="bk-tile-name truncate">{theme.name}</span><span class="bk-tile-check"><Icon name="check" size={11} /></span></span>
+    </button>
+  );
+}
+
 /** A miniature of a theme: a to-do list with its accent button and course dots. */
 export function ThemePreview({ theme }: { theme: Theme }) {
-  const c = theme.colors;
-  const dots = [...(theme.cardGradients ?? []).map(([from]) => from), ...COURSE_SLOTS.map((s) => s.dot)].slice(0, 2);
-  return (
-    <span class="block rounded-md p-2" style={{ background: theme.art ? `${artUrl(theme.art, 190, 130)} center / cover` : c.bg }} aria-hidden="true">
-      <span class="flex flex-col rounded-md border px-2 py-1.5" style={{ background: c.surface, borderColor: c.border }}>
-        <span class="flex items-center justify-between">
-          <span class="text-[13px] leading-none font-semibold" style={{ color: c.text }}>Aa</span>
-          <span class="h-3 w-6 rounded-sm" style={{ background: c.accent }} />
-        </span>
-        {dots.map((d, i) => (
-          <span key={i} class="mt-1.5 flex items-center gap-1.5 border-t pt-1.5" style={{ borderColor: c.border }}>
-            <span class="size-2.5 rounded-[3px] border" style={{ borderColor: c.muted }} />
-            <span class="h-1 rounded-full" style={{ background: c.muted, width: i ? '35%' : '55%' }} />
-            <span class="ml-auto size-1.5 rounded-full" style={{ background: d }} />
-          </span>
-        ))}
-      </span>
-      {theme.cardGradients?.length ? <span class="mt-1.5 block"><SwatchGrid theme={theme} /></span> : null}
-    </span>
-  );
+  const mountPreview = useCallback((host: HTMLSpanElement | null) => {
+    if (host) host.replaceChildren(createThemePreview(theme));
+  }, [theme]);
+  return <span class="block" ref={mountPreview} />;
 }
 
 export function Empty({ icon, children }: { icon: IconName; children: ComponentChildren }) {
@@ -135,16 +129,16 @@ export function Section({ title, count, fold, closed = false, danger, children }
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange, label }: {
-  value: T; options: { id: T; label: string; count?: number }[]; onChange: (v: T) => void; label: string;
+/** A segmented control: a raised thumb springs to the chosen option. */
+export function Segmented<T extends string>({ value, options, onChange, label, class: cls }: {
+  value: T; options: { id: T; label: string; count?: number; icon?: IconName }[]; onChange: (v: T) => void; label: string; class?: string;
 }) {
   return (
-    <div class="flex flex-wrap gap-1" role="group" aria-label={label}>
+    <div class={`bk-seg ${cls ?? ''}`} role="group" aria-label={label} style={`--n:${options.length};--i:${Math.max(0, options.findIndex((o) => o.id === value))}`}
+      data-none={options.some((o) => o.id === value) ? undefined : ''}>
       {options.map((o) => (
-        <button
-          type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}
-          class={`h-8 cursor-pointer rounded-md px-3 text-xs font-medium transition-colors ${value === o.id ? 'bg-bk-surface-2 text-bk-text' : 'text-bk-muted hover:text-bk-text'}`}
-        >
+        <button type="button" aria-pressed={value === o.id} onClick={() => onChange(o.id)}>
+          {o.icon ? <Icon name={o.icon} size={15} /> : null}
           {o.label}{o.count ? <span class="ml-1 tabular-nums">{o.count}</span> : null}
         </button>
       ))}

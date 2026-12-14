@@ -8,10 +8,12 @@ const NAMES = [
   'notebook-pen', 'music', 'wind', 'chevron-down', 'chevron-right', 'chevron-left',
   'settings', 'palette', 'upload', 'external-link', 'flame', 'target', 'trash-2',
   'layers', 'circle', 'layout-dashboard', 'arrow-up-right', 'calculator',
+  'eye', 'file', 'file-text', 'clipboard-list', 'messages-square', 'circle-help', 'link', 'download',
+  'check', 'sun-moon', 'shuffle', 'sparkles', 'users', 'megaphone',
 ];
 // Extension pages only: tree-shaken out of the content script.
 const PAGE_NAMES = [
-  'check', 'sun-moon', 'download', 'circle-check', 'triangle-alert', 'pencil', 'copy', 'shield-check',
+  'arrow-right', 'circle-check', 'triangle-alert', 'pencil', 'copy', 'shield-check',
   'globe', 'history', 'image', 'file-down', 'quote',
 ];
 

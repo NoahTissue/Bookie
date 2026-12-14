@@ -27,7 +27,7 @@ export function Sample({ mode, settings }: { mode: ThemeMode; settings: Settings
   const [showGrades, setShowGrades] = useState(false);
   return (
     <>
-      <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-card border border-bk-border bg-bk-surface p-3">
+      <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-card bg-bk-surface p-3">
         <p class="text-sm"><strong>Sample planner</strong> · Try Bookie with fictional courses. Edits reset when you leave.</p>
         <div class="flex gap-2" aria-label="Sample views">
           <button type="button" class="btn" data-size="sm" data-variant="outline" aria-pressed={!showGrades} onClick={() => setShowGrades(false)}>Sample week</button>

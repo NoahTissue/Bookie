@@ -1,4 +1,5 @@
 import { ICONS, svgIcon, type InjectedIconName as IconName } from './icons';
+export type { IconName };
 
 type Child = Node | string | number | false | null | undefined | Child[];
 type Props = {
@@ -59,6 +60,37 @@ export function mount(target: Element | ShadowRoot, ...children: Child[]): void 
 export function iconButton(name: IconName, label: string, onClick: (e: MouseEvent) => void, cls = 'btn btn-ghost btn-icon'): HTMLButtonElement {
   return h('button', { class: cls, type: 'button', 'aria-label': label, title: label, onclick: onClick }, icon(name));
 }
+
+/** An iOS-style switch row. The label text toggles it too. */
+export function switchRow(label: string, on: boolean, set: (v: boolean) => void, hint?: string): { el: HTMLElement; update(v: boolean): void } {
+  let value = on;
+  const sw = h('button', { type: 'button', role: 'switch', class: 'sw', 'aria-checked': String(on), 'aria-label': label, onclick: () => set(!value) });
+  const el = h('label', { class: 'sw-row' }, h('span', { class: 'grow' }, label, hint ? h('span', { class: 'sw-hint' }, hint) : null), sw);
+  return { el, update: (v) => { value = v; sw.setAttribute('aria-checked', String(v)); } };
+}
+
+/** A segmented control whose thumb slides to the chosen option. */
+export function segmented<V extends string | number>(label: string, options: readonly (readonly [V, string, IconName?])[], pick: (v: V) => void, cls = 'seg-mini'): { el: HTMLElement; update(v: V): void } {
+  const buttons = options.map(([v, text, ic]) => h('button', { type: 'button', 'aria-pressed': 'false', 'aria-label': `${label}: ${text}`, onclick: () => pick(v) }, ic ? icon(ic, 15) : null, text));
+  const el = h('div', { class: cls, role: 'group', 'aria-label': label, style: `--n:${options.length}` }, buttons);
+  return {
+    el,
+    update(v) {
+      const i = options.findIndex(([x]) => x === v);
+      el.style.setProperty('--i', String(Math.max(0, i)));
+      el.toggleAttribute('data-none', i < 0);
+      buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+    },
+  };
+}
+
+/** Motion helper: plays a Web Animation unless the user turned motion off. */
+export function motion(el: Element, frames: Keyframe[], opts: KeyframeAnimationOptions): void {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || el.closest?.('[data-motion="none"]')) return;
+  el.animate(frames, opts);
+}
+export const SPRING = 'cubic-bezier(.2,1.25,.35,1)';
+export const OUT = 'cubic-bezier(.2,.9,.25,1)';
 
 /** Progress ring (SVG), in the highlight that marks today.
  * `from` is the ratio it last showed: the arc sweeps from there. `celebrate` adds a one-off sparkle. */

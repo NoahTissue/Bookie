@@ -85,7 +85,7 @@ export function ThemeEditor({ initial, onSave, onCancel }: { initial: Theme; onS
               Fix accent text and inputs automatically
             </button>
             {issues.length ? (
-              <div class="rounded-md border border-bk-danger p-3 text-xs" role="status">
+              <div class="rounded-md bg-bk-danger/10 p-3 text-xs" role="status">
                 <strong class="text-bk-danger">Some text may be hard to read:</strong>
                 <ul class="mt-1 list-disc pl-5">{issues.map((i) => <li key={i.pair} class="tabular-nums">{i.pair}: {i.ratio.toFixed(2)}:1 (needs {i.min}:1)</li>)}</ul>
               </div>
@@ -159,7 +159,7 @@ export function ThemeEditor({ initial, onSave, onCancel }: { initial: Theme; onS
             <SwatchGrid theme={t} />
             <ul class="flex flex-wrap gap-2">
               {(t.cardGradients ?? []).map(([a, b], i) => (
-                <li key={i} class="flex items-center gap-1 rounded-md border border-bk-border p-1">
+                <li key={i} class="flex items-center gap-1 rounded-md bg-bk-surface-2 p-1">
                   <span class="h-6 w-14 rounded-sm" style={{ background: `linear-gradient(135deg, ${a}, ${b})` }} />
                   <input type="color" aria-label="Start color" value={a} class="size-6 cursor-pointer bg-transparent" onInput={(e) => setT({ ...t, cardGradients: t.cardGradients!.map((g, j) => (j === i ? [(e.target as HTMLInputElement).value.toUpperCase(), g[1]] : g)) })} />
                   <input type="color" aria-label="End color" value={b} class="size-6 cursor-pointer bg-transparent" onInput={(e) => setT({ ...t, cardGradients: t.cardGradients!.map((g, j) => (j === i ? [g[0], (e.target as HTMLInputElement).value.toUpperCase()] : g)) })} />
@@ -184,7 +184,7 @@ function ThemePreview({ theme: t, image }: { theme: Theme; image: string | null 
   const r = `${t.radius}px`;
   const bg = t.background;
   return (
-    <div class="relative overflow-hidden rounded-card border border-bk-border" style={{ background: t.art ? `${artUrl(t.art, 360, 420)} center / cover` : c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
+    <div class="relative overflow-hidden rounded-card" style={{ background: t.art ? `${artUrl(t.art, 360, 420)} center / cover` : c.bg, color: c.text, fontFamily: fontStack(t.font), fontSize: 13 }}>
       {image && bg ? (
         <>
           <div class="absolute -inset-6" style={{ background: `url("${image.replace(/"/g, '')}") center/cover`, filter: `brightness(${bg.brightness}%) blur(${bg.blur}px)` }} />

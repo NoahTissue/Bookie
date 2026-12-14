@@ -4,17 +4,28 @@ import { rank } from './fuzzy';
 
 export interface Command {
   id: string;
-  group: 'Courses' | 'Tasks' | 'Notes' | 'Actions' | 'Themes';
+  group: 'New' | 'Class' | 'Courses' | 'Tasks' | 'Notes' | 'Actions' | 'Themes';
   label: string;
   hint?: string;
   icon?: InjectedIconName;
-  /** CSS custom properties for the course dot (`--c-dot`) */
+  /** CSS custom properties for the course dot (`--c-dot`); tints the icon tile with the course color. */
   dotStyle?: string;
+  /** Icon tile color (any CSS color). Defaults to the course color, then the theme accent. */
+  tint?: string;
   keywords?: string;
   run: () => void | Promise<void>;
+  /** Shift+Enter: preview in place instead of navigating. */
+  peek?: () => void;
+  /** Added to the match score, so the class you're in wins ties. */
+  boost?: number;
+  /** Shown only for a typed query, never in the empty state. */
+  searchOnly?: boolean;
 }
 
-const GROUP_ORDER: Command['group'][] = ['Actions', 'Courses', 'Tasks', 'Notes', 'Themes'];
+const GROUP_ORDER: Command['group'][] = ['New', 'Class', 'Actions', 'Courses', 'Tasks', 'Notes', 'Themes'];
+const GROUP_LABEL: Partial<Record<Command['group'], string>> = { New: 'New since you last looked', Class: 'In your classes' };
+const TITLE_BONUS = 15;
+const EMPTY_LIMIT: Partial<Record<Command['group'], number>> = { New: 8, Actions: 8, Class: 6 };
 
 /**
  * Shadow-DOM command menu. `getCommands` is called on open (and may resolve later, e.g.
@@ -28,6 +39,7 @@ export class Palette {
   private input!: HTMLInputElement;
   private list!: HTMLUListElement;
   private previousFocus: Element | null = null;
+  private peekHint = h('span', { hidden: true }, h('span', { class: 'kbd' }, '⇧'), h('span', { class: 'kbd' }, '↵'), ' to peek');
 
   constructor(private root: ShadowRoot | HTMLElement, private getCommands: () => Command[] | Promise<Command[]>) {}
 
@@ -40,7 +52,7 @@ export class Palette {
     this.previousFocus = (this.root instanceof ShadowRoot ? (this.root.activeElement ?? document.activeElement) : this.root.ownerDocument.activeElement);
     this.input = h('input', {
       type: 'text',
-      placeholder: 'Jump to a course, search tasks and notes, or run a command…',
+      placeholder: 'Search your classes, tasks and commands…',
       'aria-label': 'Command',
       role: 'combobox',
       'aria-expanded': 'true',
@@ -63,7 +75,8 @@ export class Palette {
         this.list,
         h('div', { class: 'palette-foot' },
           h('span', null, h('span', { class: 'kbd' }, '↑'), ' ', h('span', { class: 'kbd' }, '↓'), ' to move'),
-          h('span', null, h('span', { class: 'kbd' }, '↵'), ' to run'),
+          h('span', null, h('span', { class: 'kbd' }, '↵'), ' to open'),
+          this.peekHint,
         ),
       ),
     );
@@ -71,6 +84,13 @@ export class Palette {
     this.input.focus();
     this.commands = await this.getCommands();
     this.filter();
+  }
+
+  /** Re-read commands while open (class contents arrive after the palette does). */
+  async refresh(): Promise<void> {
+    if (!this.overlay) return;
+    this.commands = await this.getCommands();
+    if (this.overlay) this.filter(true);
   }
 
   close(): void {
@@ -85,18 +105,24 @@ export class Palette {
     else void this.open();
   }
 
-  private filter(): void {
+  private filter(keep = false): void {
     const q = this.input.value.trim();
+    const was = this.results[this.selected]?.id;
     if (!q) {
       // Empty query: actions first, then a few of each group.
       const per: Record<string, number> = {};
       this.results = GROUP_ORDER.flatMap((g) =>
-        this.commands.filter((c) => c.group === g && (per[g] = (per[g] ?? 0) + 1) <= (g === 'Actions' ? 8 : 5)),
+        this.commands.filter((c) => c.group === g && !c.searchOnly && (per[g] = (per[g] ?? 0) + 1) <= (EMPTY_LIMIT[g] ?? 5)),
       );
     } else {
-      this.results = rank(this.commands, q, (c) => `${c.label} ${c.keywords ?? ''}`, 40).map((r) => r.item);
+      // A match in the title beats one found only through keywords (course name, module).
+      const titled = rank(this.commands, q, (c) => c.label, 400, (c) => (c.boost ?? 0) + TITLE_BONUS);
+      const hit = new Set(titled.map((r) => r.item));
+      const rest = rank(this.commands.filter((c) => !hit.has(c)), q, (c) => `${c.label} ${c.keywords ?? ''}`, 40, (c) => c.boost ?? 0);
+      this.results = [...titled, ...rest].sort((a, b) => b.match.score - a.match.score).slice(0, 40).map((r) => r.item);
     }
-    this.selected = 0;
+    const at = keep && was ? this.results.findIndex((c) => c.id === was) : -1;
+    this.selected = Math.max(0, at);
     this.render(q);
   }
 
@@ -109,7 +135,7 @@ export class Palette {
     let lastGroup = '';
     this.results.forEach((c, i) => {
       if (!q && c.group !== lastGroup) {
-        this.list.append(h('li', { class: 'palette-group', role: 'presentation' }, c.group));
+        this.list.append(h('li', { class: 'palette-group', role: 'presentation' }, GROUP_LABEL[c.group] ?? c.group));
         lastGroup = c.group;
       }
       this.list.append(
@@ -123,13 +149,16 @@ export class Palette {
             onmousemove: () => this.select(i),
             onclick: () => this.run(i),
           },
-          c.dotStyle ? h('span', { class: 'bk-dot', style: c.dotStyle }) : icon(c.icon ?? 'arrow-up-right'),
+          h('span', { class: 'palette-ic', 'aria-hidden': 'true', style: `${c.dotStyle ?? ''}${c.tint ? `;--ic:${c.tint}` : ''}` }, icon(c.icon ?? 'arrow-up-right', 16)),
           h('span', { class: 'ellipsis' }, highlight(c.label, q)),
           c.hint ? h('span', { class: 'hint' }, c.hint) : null,
+          c.peek ? h('button', { type: 'button', class: 'palette-peek', tabindex: -1, 'aria-label': `Peek ${c.label}`, title: 'Peek (Shift+Enter)',
+            onclick: (e: MouseEvent) => { e.stopPropagation(); this.close(); c.peek!(); } }, icon('eye', 14)) : null,
         ),
       );
     });
     this.input.setAttribute('aria-activedescendant', `bk-opt-${this.selected}`);
+    this.peekHint.hidden = !this.results[this.selected]?.peek;
   }
 
   private select(i: number): void {
@@ -140,13 +169,15 @@ export class Palette {
     el?.setAttribute('aria-selected', 'true');
     el?.scrollIntoView({ block: 'nearest' });
     this.input.setAttribute('aria-activedescendant', `bk-opt-${i}`);
+    this.peekHint.hidden = !this.results[i]?.peek;
   }
 
-  private run(i: number): void {
+  private run(i: number, peek = false): void {
     const c = this.results[i];
     if (!c) return;
     this.close();
-    void c.run();
+    if (peek && c.peek) c.peek();
+    else void c.run();
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -159,7 +190,7 @@ export class Palette {
       this.select(Math.max(0, this.selected - 1));
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      this.run(this.selected);
+      this.run(this.selected, e.shiftKey);
     } else if (e.key === 'Escape') {
       e.preventDefault();
       this.close();

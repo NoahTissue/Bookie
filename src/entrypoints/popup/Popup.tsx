@@ -4,8 +4,7 @@ import { platformFromHost } from '../../adapters/detect';
 import { addCustomDomain, normalizeOrigin } from '../../core/domains';
 import { isBuiltInHost } from '../../core/matches';
 import { customDomainsItem, focusItem, lmsAccessItem, lmsTaskStateItem, personalTasksItem, snapshotsItem } from '../../core/storage';
-import { toggleDarkMode, toggleTimer } from '../../features/focus/controller';
-import { formatClock, PHASE_LABEL, remainingMs } from '../../features/focus/pomodoro';
+import { toggleDarkMode } from '../../features/focus/controller';
 import { mergeTasks } from '../../features/todo/aggregate';
 import { Breathing } from '../../pages/Breathing';
 import { BookieLogo, Icon, openPage, Tabs } from '../../pages/components';
@@ -13,7 +12,8 @@ import { useAppliedTheme, useCustomThemes, useItem, useNow, useSettings } from '
 import { LmsAccess } from '../../pages/LmsAccess';
 import { FocusTab } from './FocusTab';
 import { GradesTab } from './GradesTab';
-import { POPUP_TABS, type PopupTab } from './model';
+import { lastPopupTab, POPUP_TABS, rememberPopupTab, type PopupTab } from './model';
+import { MoreTab } from './MoreTab';
 import { ThemesTab } from './ThemesTab';
 import { TodayTab } from './TodayTab';
 
@@ -27,7 +27,9 @@ export function Popup() {
   const focus = useItem(focusItem);
   const lmsAccess = useItem(lmsAccessItem);
   const now = useNow(1000, !!focus?.running);
-  const [tab, setTab] = useState<PopupTab>('today');
+  const [tab, setTabState] = useState<PopupTab>(lastPopupTab);
+  const [focusOpen, setFocusOpen] = useState(false);
+  const setTab = (t: PopupTab) => { setTabState(t); setFocusOpen(false); rememberPopupTab(t); };
   const [breathing, setBreathing] = useState(false);
   if (!settings) return null;
 
@@ -35,14 +37,11 @@ export function Popup() {
   const courses = Object.values(snaps ?? {}).flatMap((s) => s.courses);
 
   return (
-    <main class="bk-popup flex flex-col gap-3 bg-bk-surface p-3.5">
+    <main class="bk-popup flex flex-col gap-3 bg-bk-bg p-3.5">
       <header class="flex shrink-0 items-center gap-2">
         <h1 class="flex-1"><BookieLogo /></h1>
         <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" data-f="streak" aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'} onClick={() => void toggleDarkMode(mode === 'dark')}>
           <Icon name={mode === 'dark' ? 'sun' : 'moon'} />
-        </button>
-        <button type="button" class="btn" data-variant="ghost" data-size="icon-sm" aria-label="Settings" onClick={() => openPage('options')}>
-          <Icon name="settings" />
         </button>
       </header>
 
@@ -50,27 +49,23 @@ export function Popup() {
 
       <div class="shrink-0"><Tabs label="Bookie sections" tabs={[...POPUP_TABS]} value={tab} onChange={setTab} /></div>
 
-      <div key={tab} class="bk-view -mx-3.5 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3.5 py-0.5 *:shrink-0" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
-        {lmsAccess === false && tab === 'today' && <LmsAccess allowed={false} />}
+      <div key={tab + focusOpen} class="bk-view -mx-3.5 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-3.5 py-0.5 *:shrink-0" role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        {lmsAccess === false && tab !== 'more' && <LmsAccess allowed={false} />}
         {tab === 'today' ? <TodayTab tasks={tasks} courses={courses} settings={settings} mode={mode} now={now} />
           : tab === 'grades' ? <GradesTab courses={courses} settings={settings} mode={mode} />
           : tab === 'themes' ? <ThemesTab settings={settings} custom={custom} activeId={theme.id} mode={mode} />
-          : focus ? <FocusTab settings={settings} focus={focus} now={now} onBreathe={() => setBreathing(true)} /> : null}
+          : focusOpen && focus ? (
+            <>
+              <button type="button" class="btn self-start" data-variant="ghost" data-size="sm" onClick={() => setFocusOpen(false)}><Icon name="chevron-left" size={14} />More</button>
+              <FocusTab settings={settings} focus={focus} now={now} onBreathe={() => setBreathing(true)} />
+            </>
+          ) : <MoreTab settings={settings} focus={focus} now={now} onFocus={() => setFocusOpen(true)} onBreathe={() => setBreathing(true)} />}
       </div>
 
-      {tab === 'today' && focus ? (
-        <section class="card shrink-0 flex-row items-center gap-3 px-3 py-2" aria-label="Focus timer">
-          <span class={`badge ${focus.running ? 'bk-pulse' : ''}`} data-variant="secondary">{PHASE_LABEL[focus.phase]}</span>
-          <span class="flex-1 text-[20px] font-semibold tabular-nums">{formatClock(remainingMs(focus, settings.focus, now))}</span>
-          <button type="button" class="btn" data-size="sm" onClick={() => void toggleTimer()}>
-            <Icon name={focus.running ? 'pause' : 'play'} size={14} />{focus.running ? 'Pause' : 'Start'}
-          </button>
-        </section>
-      ) : null}
 
-      <footer class="grid shrink-0 grid-cols-2 gap-2">
-        <button type="button" class="btn" data-variant="outline" data-size="sm" data-f="today" onClick={() => openPage('planner')}><Icon name="layout-dashboard" size={14} />Planner</button>
-        <button type="button" class="btn" data-variant="outline" data-size="sm" data-f="notes" onClick={() => openPage('planner', 'notes')}><Icon name="notebook-pen" size={14} />Notes</button>
+      <footer class="flex shrink-0 items-center justify-between text-xs text-bk-muted">
+        <span><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">K</kbd> in Canvas searches your classes</span>
+        <button type="button" class="btn" data-variant="ghost" data-size="sm" onClick={() => openPage('options')}><Icon name="settings" size={14} />Settings</button>
       </footer>
 
       {breathing ? <Breathing opts={settings.breathing} onClose={() => setBreathing(false)} /> : null}

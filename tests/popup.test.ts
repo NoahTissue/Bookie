@@ -58,4 +58,11 @@ describe('stored settings', () => {
   it('keeps a user’s polish choices across upgrades', () => {
     expect(mergeSettings({ hideNativeTodo: true, modernCards: false })).toMatchObject({ hideNativeTodo: true, modernCards: false, compactNav: false, showEvents: true });
   });
+
+  it('keeps the Bookie button hidden for users who already turned it off', () => {
+    expect(mergeSettings({ showSidebarLauncher: false, launcherStyle: 'icon', launcherSize: 'compact' })).toMatchObject({
+      launcherVisibility: 'hidden', launcherStyle: 'icon',
+    });
+    expect(mergeSettings({ showSidebarLauncher: false, launcherVisibility: 'hover' }).launcherVisibility).toBe('hover');
+  });
 });

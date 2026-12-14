@@ -1,21 +1,26 @@
 import { ADAPTERS, detectPlatform, platformFromHost } from '../../adapters/detect';
 import { BUILTIN_MATCHES, isBuiltInHost } from '../../core/matches';
 import {
+  classIndexItem,
   completionLogItem,
   customDomainsItem,
   lmsAccessItem,
   lmsTaskStateItem,
+  newItemsItem,
   personalTasksItem,
   recordGrades,
   saveSnapshot,
   snapshotsItem,
 } from '../../core/storage';
 import type { LmsSnapshot, Platform } from '../../core/types';
+import { freshIds, idsForPath, markSeen } from '../../features/news/whats-new';
 import { shouldSuspend } from '../../features/quiz/safe-mode';
 import { createSafeModeWatcher } from '../../features/quiz/watcher';
 import { ThemeEngine } from '../../features/themes/engine';
 import { loadAllTasks } from '../../features/todo/actions';
 import { clearCardDecorations, decorateCards } from '../../ui/card-badges';
+import { loadClassIndex } from '../../features/search/class-index';
+import { clearNewMarks, markNewLinks } from '../../ui/new-marks';
 import { createShell, type Shell } from '../../ui/shell';
 
 const CACHE_TTL = 5 * 60_000;
@@ -91,9 +96,54 @@ export default defineContentScript({
     const decorate = () => {
       if (suspended || !snapshot) return;
       try {
-        decorateCards(adapter, snapshot.courses, engine.currentSettings, engine);
+        decorateCards(adapter, snapshot.courses, engine.currentSettings, engine, document, newCounts);
       } catch {
         // An unfamiliar school theme must never break the page or the sidebar.
+      }
+    };
+
+    // What's New (Canvas): Bookie remembers each class's contents and flags what was added since.
+    let newCounts: Record<string, number> = {};
+    const newsOn = () => lms === 'canvas' && !suspended && engine.currentSettings.whatsNew;
+    const refreshNews = async () => {
+      if (!newsOn()) {
+        newCounts = {};
+        clearNewMarks();
+        return decorate();
+      }
+      const id = courseIdFromUrl();
+      const key = id ? `${origin}|${id}` : '';
+      const index = await classIndexItem.getValue();
+      const items = (key && index[key]?.items) || [];
+      // Being on an item's page counts as opening it.
+      if (key) await markSeen(key, idsForPath(items, location.href, origin));
+      const seen = await newItemsItem.getValue();
+      if (!ctx.isValid || !newsOn()) return;
+      const now = Date.now();
+      newCounts = Object.fromEntries(Object.entries(seen).map(([k, s]) => [k, freshIds(s, now).size]));
+      if (key) markNewLinks(document, origin, items, freshIds(seen[key], now), engine.tokenCss());
+      else clearNewMarks();
+      decorate();
+    };
+    /** Class Search and What's New: re-reads the class you're in, then every other class not read
+     * for 2 hours, one at a time while the page is idle, so search reaches all of them. */
+    let indexing = false;
+    const indexOn = () => lms === 'canvas' && !suspended && (engine.currentSettings.whatsNew || engine.currentSettings.classSearch);
+    const indexNews = async () => {
+      if (!indexOn() || indexing) return;
+      indexing = true;
+      try {
+        const id = courseIdFromUrl();
+        const index = await classIndexItem.getValue();
+        const others = (snapshot?.courses ?? []).filter((c) => c.id !== id && (!index[c.key] || Date.now() - index[c.key]!.at > 2 * 3600_000));
+        const ids = [...(id ? [id] : []), ...others.slice(0, 12).map((c) => c.id)];
+        for (const cid of ids) {
+          if (!indexOn() || !ctx.isValid) return;
+          await loadClassIndex(origin, cid).catch(() => undefined);
+          await new Promise<void>((r) => idle(() => r()));
+        }
+      } finally {
+        indexing = false;
       }
     };
 
@@ -116,20 +166,34 @@ export default defineContentScript({
       }
     };
     const idle = (fn: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 3000 }) : ctx.setTimeout(fn, 1500));
-    const syncWhenIdle = () => idle(() => void sync().then(refreshData).catch(() => undefined));
+    const syncWhenIdle = () => idle(() => void sync().then(refreshData).then(() => idle(() => void indexNews().catch(() => undefined))).catch(() => undefined));
     syncWhenIdle();
 
     // 5. Reactions — storage watches, not polling.
     const unwatch = [personalTasksItem, lmsTaskStateItem, snapshotsItem, completionLogItem].map((item) =>
       item.watch(() => void refreshData()),
     );
+    unwatch.push(newItemsItem.watch(() => void refreshNews()));
+    void refreshNews();
     ctx.onInvalidated(() => unwatch.forEach((u) => u()));
-    engine.onChange(() => decorate());
+    let newsWas = engine.currentSettings.whatsNew;
+    let searchWas = engine.currentSettings.classSearch;
+    engine.onChange(() => {
+      decorate();
+      const { whatsNew, classSearch } = engine.currentSettings;
+      if (whatsNew !== newsWas || classSearch !== searchWas) {
+        newsWas = whatsNew;
+        searchWas = classSearch;
+        void refreshNews();
+        void indexNews();
+      }
+    });
 
     const teardown = () => {
       inFlight?.abort();
       inFlight = null;
       clearCardDecorations();
+      clearNewMarks();
       shell?.destroy();
       shell = null;
     };
@@ -158,6 +222,7 @@ export default defineContentScript({
     ctx.addEventListener(window, 'wxt:locationchange', ({ newUrl }) => {
       safeMode.navigate(newUrl);
       void refreshData();
+      void refreshNews();
     });
 
     // Ctrl/Cmd+K anywhere on the page.

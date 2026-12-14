@@ -101,6 +101,33 @@ test('Quiz Safe Mode leaves quiz pages untouched', async () => {
   await page.close();
 });
 
+test('the welcome tour themes the page live and saves dashboard choices', async () => {
+  const id = new URL(sw.url()).host;
+  const page = await ctx.newPage();
+  await page.goto(`chrome-extension://${id}/welcome.html`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Canvas, but way better\./);
+  await page.getByRole('button', { name: /Let’s go/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Pick your favorite vibe\./);
+  await page.getByRole('button', { name: 'Light', exact: true }).click();
+  await page.getByRole('button', { name: 'Use Mint Soda theme' }).click();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--bk-accent').trim().toUpperCase())).toBe('#0B6E52');
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('switch', { name: 'Grades on cards' }).uncheck();
+  await page.getByRole('switch', { name: 'Grades on cards' }).check();
+  await page.getByRole('group', { name: 'Columns' }).getByRole('button', { name: '4' }).click();
+  await expect.poll(() => sw.evaluate(async () => (await (globalThis as any).chrome.storage.sync.get('settings')).settings.gridColumns)).toBe(4);
+  await page.getByRole('group', { name: 'Columns' }).getByRole('button', { name: 'Auto' }).click();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('switch', { name: 'Class Search' })).toBeChecked();
+  await expect(page.getByRole('switch', { name: 'Peek' })).toBeChecked();
+  for (const title of ['Connect Bookie to Canvas.', 'You’re all set. Enjoy!']) {
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(new RegExp(title.replace('.', '\\.')));
+  }
+  await expect.poll(() => sw.evaluate(async () => (await (globalThis as any).chrome.storage.local.get('onboarded')).onboarded)).toBe(true);
+  await page.close();
+});
+
 test('popup tabs quick-add a task, switch theme and toggle Canvas polish', async () => {
   const id = new URL(sw.url()).host;
   const site = await ctx.newPage();
@@ -111,15 +138,16 @@ test('popup tabs quick-add a task, switch theme and toggle Canvas polish', async
   const popup = await ctx.newPage();
   await popup.setViewportSize({ width: 420, height: 560 });
   await popup.goto(`chrome-extension://${id}/popup.html`);
+  await popup.getByRole('tab', { name: 'To-do' }).click();
   await popup.getByLabel('New task title').fill('Popup quick add');
   await popup.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(popup.getByRole('status')).toContainText('Popup quick add');
 
-  for (const name of ['Grades', 'Themes', 'Focus', 'Themes']) await popup.getByRole('tab', { name }).click();
+  for (const name of ['Grades', 'More', 'Themes']) await popup.getByRole('tab', { name }).click();
   await popup.getByRole('button', { name: 'Light', exact: true }).click();
-  await popup.getByRole('button', { name: 'Use Notebook theme' }).click();
-  await expect.poll(() => css.textContent()).toContain('--bk-accent:#2848C7');
-  await popup.getByRole('button', { name: 'Layout', exact: true }).click();
+  await popup.getByRole('button', { name: 'Use Vintage Paper theme' }).click();
+  await expect.poll(() => css.textContent()).toContain('--bk-accent:#214E73');
+  await popup.getByText('Canvas dashboard').click();
   await popup.getByRole('group', { name: 'Columns' }).getByRole('button', { name: '3' }).click();
   await expect.poll(() => css.textContent()).toContain('grid-template-columns:repeat(3,');
   await popup.getByRole('group', { name: 'Columns' }).getByRole('button', { name: 'Auto' }).click();
@@ -129,7 +157,7 @@ test('popup tabs quick-add a task, switch theme and toggle Canvas polish', async
   await expect.poll(() => css.textContent()).not.toContain('#right-side-wrapper{display:none');
 
   // Cards scroll inside the panel; they are never squashed to fit it.
-  await popup.getByRole('tab', { name: 'Today' }).click();
+  await popup.getByRole('tab', { name: 'To-do' }).click();
   expect(await popup.locator('ul.task-rows').evaluateAll((els) => els.length > 0 && els.every((e) => e.scrollHeight <= e.clientHeight + 1))).toBe(true);
 
   // What-if opens the planner's final-score calculator filled in for that course.
@@ -151,7 +179,12 @@ test('popup tabs quick-add a task, switch theme and toggle Canvas polish', async
     visible: button.getBoundingClientRect().width,
   }));
   expect(buttonSize.visible / buttonSize.layout).toBeCloseTo(1.2);
-  await expect(popup.getByRole('button', { name: 'Planner', exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(settingsButton).toBeInViewport({ ratio: 1 });
+  // The extras live under More, one tap away.
+  await popup.getByRole('tab', { name: 'More' }).click();
+  await expect(popup.getByRole('button', { name: /Planner/ })).toBeInViewport({ ratio: 1 });
+  await popup.getByRole('button', { name: /Focus timer/ }).click();
+  await expect(popup.getByRole('timer')).toBeVisible();
   await popup.close();
   await site.close();
 });
@@ -209,10 +242,10 @@ test('extension pages are dark before the first paint', async () => {
 
 test('extension pages render without errors', async () => {
   const id = new URL(sw.url()).host;
-  for (const [path, text] of [['popup.html', 'Planner'], ['planner.html#agenda', 'Agenda'], ['planner.html#week', 'Week planner'], ['planner.html#grades', 'Grades & GPA'], ['planner.html#notes', 'Notes & flashcards'], ['planner.html#focus', 'Focus'], ['options.html#themes', 'Themes'], ['options.html#domains', 'School websites']] as const) {
+  for (const [path, text] of [['popup.html', 'searches your classes'], ['welcome.html', 'Canvas, but way better.'], ['planner.html#agenda', 'Agenda'], ['planner.html#week', 'Week planner'], ['planner.html#grades', 'Grades & GPA'], ['planner.html#notes', 'Notes & flashcards'], ['planner.html#focus', 'Focus'], ['options.html#themes', 'Themes'], ['options.html#domains', 'School websites']] as const) {
     const page = await ctx.newPage();
     await page.goto(`chrome-extension://${id}/${path}`);
-    const target = path.includes('#') ? page.getByRole('heading', { level: 1, name: text }) : page.getByText(text).first();
+    const target = path.includes('#') || path === 'welcome.html' ? page.getByRole('heading', { level: 1, name: text }) : page.getByText(text).first();
     await expect(target).toBeVisible();
     await page.screenshot({ path: `e2e/screens/${path.replace(/[#.]/g, '-')}.png`, fullPage: true });
     await page.close();

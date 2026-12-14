@@ -89,7 +89,7 @@ export function Week({ tasks, mode, courseStyle, sampleBlocks }: { tasks: Task[]
           {open.length ? (
             <ul class="flex max-h-[70vh] flex-col gap-1.5 overflow-auto">
               {open.slice(0, 60).map((t) => (
-                <li key={t.id} draggable class="card shrink-0 cursor-grab gap-1 px-3 py-2.5 transition-colors hover:border-bk-muted active:cursor-grabbing"
+                <li key={t.id} draggable class="card shrink-0 cursor-grab gap-1 px-3 py-2.5 transition-colors hover:bg-bk-surface-2 active:cursor-grabbing"
                   onDragStart={(e) => { e.dataTransfer!.setData('text/bookie-task', t.id); e.dataTransfer!.effectAllowed = 'copy'; }}>
                   <span class="line-clamp-2 font-medium">{t.title}</span>
                   <span class="flex items-center gap-2 text-xs text-bk-muted">
@@ -121,7 +121,7 @@ export function Week({ tasks, mode, courseStyle, sampleBlocks }: { tasks: Task[]
             return (
               <section
                 key={d} aria-label={parseDateKey(d).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}
-                class={`flex min-h-[220px] flex-col gap-1.5 rounded-card border bg-bk-surface p-2 transition-colors ${dragOver === d ? 'border-bk-accent bg-bk-accent-soft' : 'border-bk-border'}`}
+                class={`flex min-h-[220px] flex-col gap-1.5 rounded-card bg-bk-surface p-2 transition-colors ${dragOver === d ? 'bg-bk-accent-soft' : ''}`}
                 onDragOver={(e) => { e.preventDefault(); setDragOver(d); }}
                 onDragLeave={() => setDragOver(null)}
                 onDrop={(e) => {

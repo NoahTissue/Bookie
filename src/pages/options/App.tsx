@@ -5,7 +5,8 @@ import { addCustomDomain, removeCustomDomain } from '../../core/domains';
 import { idbList, idbPut, type Deck, type Note } from '../../core/idb';
 import { cleanDeck, cleanNote, validateDeck, validateNote } from '../../core/messages';
 import {
-  customDomainsItem, deleteCustomTheme, lmsAccessItem, MOTION_STYLES, patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type Settings,
+  customDomainsItem, deleteCustomTheme, LAUNCHER_STYLES, LAUNCHER_VISIBILITY, lmsAccessItem, MOTION_STYLES,
+  patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type Settings,
 } from '../../core/storage';
 import type { Platform } from '../../core/types';
 import { clamp, uid } from '../../core/util';
@@ -97,6 +98,8 @@ function Appearance({ s, custom }: { s: Settings; custom: Theme[] }) {
         </div>
       </Section>
 
+      <LauncherSettings settings={s} />
+
       <Section title="Motion" description="Choose how Bookie pages and cards appear. Your system’s reduced-motion preference takes priority.">
         <Field label="Entrance animations">
           <select class="select w-40" value={s.motion} onChange={(e) => void patchSettings({ motion: e.currentTarget.value as Settings['motion'] })}>
@@ -127,9 +130,15 @@ function Appearance({ s, custom }: { s: Settings; custom: Theme[] }) {
         </div>
       </Section>
 
+      <Section title="Canvas superpowers" description="Read-only, on Canvas only, and never on quizzes.">
+        <Switch label="Class Search" hint="Ctrl K searches every assignment, discussion, announcement, quiz, page and file in all your classes, from any Canvas page. The class you're in comes first." checked={s.classSearch} onChange={(v) => void patchSettings({ classSearch: v })} />
+        <Switch label="Peek" hint="Preview pages, assignments, discussions and files in place. Hover a link or press Space on it; ← and → walk the module." checked={s.peek} onChange={(v) => void patchSettings({ peek: v })} />
+        <Switch label="What’s New" hint="Flags files, pages and assignments your teachers added since you last looked: on course cards, next to links, and at the top of Ctrl K." checked={s.whatsNew} onChange={(v) => void patchSettings({ whatsNew: v })} />
+        <button type="button" class="btn self-start" data-variant="outline" data-size="sm" onClick={() => void browser.tabs.create({ url: browser.runtime.getURL('/welcome.html') })}><Icon name="sparkles" size={14} />Replay the welcome tour</button>
+      </Section>
+
       <Section title="On LMS pages">
         <Switch label="Theme my LMS" hint="Turn off to keep your school’s colors and use only the sidebar." checked={s.themeLms} onChange={(v) => void patchSettings({ themeLms: v })} />
-        <Switch label="Show the Bookie button" hint="The sidebar still opens with Ctrl+K." checked={s.showSidebarLauncher} onChange={(v) => void patchSettings({ showSidebarLauncher: v })} />
         <Switch label="Grade badges on course cards" checked={s.showGradeBadges} onChange={(v) => void patchSettings({ showGradeBadges: v })} />
         <p class="flex items-center gap-2 text-xs text-bk-muted"><Icon name="shield-check" size={14} />On quizzes and exams Bookie turns everything off automatically.</p>
       </Section>
@@ -138,6 +147,26 @@ function Appearance({ s, custom }: { s: Settings; custom: Theme[] }) {
         <PolishToggles settings={s} />
       </Section>
     </>
+  );
+}
+
+function LauncherSettings({ settings: s }: { settings: Settings }) {
+  return (
+    <Section title="Bookie button">
+      <div class="grid max-w-sm gap-3 sm:grid-cols-2">
+        <Field label="Visibility">
+          <select class="select" value={s.launcherVisibility} onChange={(e) => void patchSettings({ launcherVisibility: e.currentTarget.value as Settings['launcherVisibility'] })}>
+            {Object.entries(LAUNCHER_VISIBILITY).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </Field>
+        <Field label="Style">
+          <select class="select" value={s.launcherStyle} onChange={(e) => void patchSettings({ launcherStyle: e.currentTarget.value as Settings['launcherStyle'] })}>
+            {Object.entries(LAUNCHER_STYLES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </Field>
+      </div>
+      {s.launcherVisibility === 'hidden' ? <p class="text-xs text-bk-muted">On a school page, press Ctrl+K or ⌘K and choose Open Bookie sidebar.</p> : null}
+    </Section>
   );
 }
 

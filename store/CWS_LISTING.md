@@ -5,29 +5,36 @@
 | Field | Value |
 | --- | --- |
 | Title | Bookie |
-| Summary | A study workspace for your LMS with themes, a weekly planner, grade estimates, notes, and a focus timer. |
+| Summary | Makes Canvas look better and work faster: themes, grades, to-dos, search, previews and what’s new in your classes. |
 | Category | Education |
 | Primary language | English (United States) |
 | Extension icon | `public/icon/128.png` is included in the ZIP as `icon/128.png`. If the dashboard asks for a separate upload, use the same PNG. |
-| Screenshots | Upload `01-dashboard-light.png` through `05-themes-palette.png` in numerical order from `store/assets/`. The school workspace uses fictional data. The planner image shows two views. |
+| Screenshots | Upload `01-bookie-for-canvas.png` through `05-grades.png` in numerical order from `store/assets/` (the store takes five). `extra-peek.png` is a spare that can replace any of them. All are shot on a Canvas mock (`store/canvas-mock.mjs`) with fictional students and courses. Regenerate with `node store/capture.mjs` after `npm run build`. |
 | Small promo tile | Upload `store/assets/promo-small-440x280.png`. |
-| Marquee promo tile and promotional video | Leave blank. |
+| Marquee promo tile | Upload `store/assets/marquee-1400x560.png`. |
+| Promotional video | Leave blank. |
 | Official URL, Homepage URL, Support URL | Leave blank. Keep the built-in Chrome Web Store support experience available. |
 | Mature content | Leave off. |
 
 ### Detailed description
 
 ```text
-Make Canvas yours. Bookie is a lightweight, open-source and free study workspace that sits alongside your learning management system (LMS). See what’s due, plan your study week and keep your coursework within reach.
+Bookie makes Canvas look better and work faster. It is free, private, and the whole extension is under 250 KB.
 
-• Today and weekly planner. See available LMS deadlines alongside personal to-dos. Schedule study blocks and export them to a calendar.
-• Grades and what-if. See available course grades, plan your GPA and estimate final exam scores. In Canvas, try hypothetical assignment scores in the Bookie sidebar. Estimates never change grades at school.
-• Themes and dark mode. Apply a preset or make your own theme. On Canvas, adjust your dashboard layout and show grade badges on course cards.
-• Study tools. Start a focus timer, keep local notes and flashcards, and press Ctrl+K (⌘K on Mac) to open the command palette.
+• Themes. Drawn scenes and rich color themes, light, dark or automatic. Pick one in a tap from the Bookie sidebar, or make your own.
+• Class Search. Press Ctrl+K (⌘K on Mac) on any Canvas page and search every assignment, discussion, announcement, quiz, page and file in all your classes, or jump straight to a class's grades, modules or syllabus. Enter opens it; Shift+Enter peeks.
+• What's New. See what your teachers added since you last looked: a "New" tag next to each new file, page and assignment, a count on the course card, and a list at the top of Ctrl+K. Opening something marks it seen.
+• Peek. Preview pages, assignments, discussions and files without leaving the page. Hover a link or press Space on it, and use the arrow keys to walk the module. Quizzes always open in Canvas.
+• Grades and what-if. Every course grade at a glance, an estimated GPA, what-if scores and the mark you need on the final. Estimates never change grades at school.
+• To-dos. Today's Canvas work and your own tasks in one list, with a streak to keep you going.
+• Your dashboard, your way. Columns, card style, grade badges on cards, and hide Canvas's To Do list or old courses.
+• Extras, tucked away. Focus timer, notes and flashcards, a weekly planner and a breathing break.
 
-Bookie supports Canvas, Brightspace, Blackboard, Moodle and Google Classroom. Data and features vary by platform. To see the planner without a school account, select Try sample planner in the popup.
+A short welcome tour sets up your theme and dashboard in under a minute.
 
-After you allow LMS access, Bookie reads course information, deadlines and available grades and scores using your existing session. School data stays in your browser. Chrome can sync your settings and themes. Bookie is free and has no separate account, developer-operated servers, analytics or tracking.
+Bookie also works on Brightspace, Blackboard, Moodle and Google Classroom; features vary by platform. To see the planner without a school account, select Try sample planner in the popup.
+
+After you allow LMS access, Bookie reads course information, deadlines, course content titles and available grades using your existing session, with read-only requests to your school's own site. School data stays in your browser. Chrome can sync your settings and themes. Bookie is free and open source, with no account, developer-operated servers, analytics or tracking. On quizzes and exams Bookie turns itself off.
 
 Bookie is independently developed and is not affiliated with, sponsored by, or endorsed by Instructure or Canvas, D2L or Brightspace, Anthology or Blackboard, Moodle, or Google. Product names identify compatible services.
 ```

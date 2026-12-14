@@ -117,6 +117,16 @@ const NAV_HUES = Object.entries({ dashboard: HUES.today, courses: HUES.grades, c
   .map(([id, hue]) => `#global_nav_${id}_link{--bk-h:${hue}}`)
   .join('');
 
+// The global nav tray is rendered in a portal. Its inner marker survives InstUI class hashes.
+const GLOBAL_NAV_TRAY = ':is(.tray-with-space-for-global-nav,:is([role="dialog"],[class*="-tray"]):has(.tray-with-space-for-global-nav),#global_nav_tray_container :is([role="dialog"],[class*="-tray__content"]))';
+const DISCUSSION_LAYOUT = ':is(#discussion-redesign-layout,#discussion-drawer-layout)';
+// The same toolbar renders on announcements. The search and thread controls identify its
+// wrapper while Canvas switches layout between inline and split-screen views.
+const DISCUSSION_TOOLBAR = `${DISCUSSION_LAYOUT} :is([role="toolbar"],[class*="-view"],[class*="-flex"],[class*="sticky" i],[style*="sticky" i],div[style*="background"]):has(input[data-testid="search-filter"],[data-testid="ExpandCollapseThreads-button"]):not(:has(.userMessage,[data-entry-wrapper-id]))`;
+const INSTUI_BUTTON_CONTENT = '[class*="baseButton__content"]';
+const SEMANTIC_INSTUI_BUTTON = ':is([data-color="primary"],[data-color="success"],[data-color="warning"],[data-color="danger"],[data-variant="primary"],[data-variant="success"],[data-variant="warning"],[data-variant="danger"],[data-variant="destructive"])';
+const DISCUSSION_BUTTON = `:is(${DISCUSSION_TOOLBAR} :is(button,[role="button"]),${DISCUSSION_LAYOUT} :is([data-testid="ExpandCollapseThreads-button"],[aria-label="View Split Screen" i],[aria-label="View Inline" i])):not(${SEMANTIC_INSTUI_BUTTON})`;
+
 /** InstUI hashes its button styles without exposing the variant. Select known neutral controls. */
 const NEUTRAL_INSTUI = [
   '[data-variant="secondary"]', '[data-color="secondary"]',
@@ -130,7 +140,7 @@ const DARK_BUTTONS = `
 .button-sidebar-wide:not(.btn-primary,.Button--primary),
 #application :is(#conversations,.conversations__header,.conversations__header [class*="-view--inlineBlock"]),
 #application #conversations [class*="-view--inlineBlock"]:has([data-testid="mailbox-select"]),
-:is(${NEUTRAL_INSTUI}) [class*="baseButton__content"]:not([data-color="primary"] *,[data-color="danger"] *,[data-color="success"] *,[data-variant="primary"] *,[data-variant="danger"] *,[data-variant="destructive"] *){background:var(--bk-surface-2)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I};text-shadow:none${I}}`;
+:is(${NEUTRAL_INSTUI}) ${INSTUI_BUTTON_CONTENT}:not(${SEMANTIC_INSTUI_BUTTON} *){background:var(--bk-surface-2)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I};text-shadow:none${I}}`;
 
 /** Surfaces/text for one platform. Each rule maps onto the LMS's own variables first, then
  * targets its stable layout classes. Kept deliberately conservative: anything not covered
@@ -143,14 +153,16 @@ const PLATFORM_CSS = {
 --ic-brand-global-nav-menu-item__text-color--active:var(--bk-accent);--ic-brand-global-nav-avatar-border:var(--bk-border);
 --ic-brand-button--primary-bgd:var(--bk-accent);--ic-brand-button--primary-text:var(--bk-accent-text);
 --ic-brand-button--secondary-bgd:var(--bk-surface-2);--ic-brand-button--secondary-text:var(--bk-text)}
-html,body,#application,#wrapper,#main,#content-wrapper,#content,#not_right_side,#right-side-wrapper,#right-side,
-.ic-Layout-wrapper,.ic-Layout-contentMain,.ic-app-main-content,.ic-app-nav-toggle-and-crumbs,#dashboard_header_container,
+html,body,#application,#wrapper,#main,#content-wrapper,#not_right_side,#right-side-wrapper,
+.ic-Layout-wrapper,.ic-app-main-content{background-color:var(--bk-page-bg)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I}}
+#content,#right-side,.ic-Layout-contentMain,#dashboard_header_container,${DISCUSSION_LAYOUT},
 .ic-Dashboard-header__layout,#left-side,.ic-app-course-menu,#section-tabs-header-subtitle,#dashboard-planner,
-.PlannerApp,.planner-day,.ic-Dashboard-header,.header-bar,.header-bar.page-toolbar,.header-bar.as-course-home{background-color:var(--bk-page-bg)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I}}
+.PlannerApp,.planner-day,.ic-Dashboard-header,.header-bar,.header-bar.page-toolbar,.header-bar.as-course-home{background-color:var(--bk-bg)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I}}
 #header,.ic-app-header,.ic-app-header__main-navigation{background:var(--bk-surface)${I};border-inline-end:1px solid var(--bk-border)${I}}
 .ic-DashboardCard,.ic-DashboardCard__header_content,.ig-list .ig-row,.ig-header,.item-group-container,.ic-Table,.ic-item-row,
 .context_module,.context_module_item,.ui-dialog,.ui-widget-content,.ui-tabs-panel,#grades_summary,#grades_summary tr,
-.student_assignment,.discussion-topic,.entry-content,.ic-notification,.ic-Action-header,.ic-DashboardCard__action-container,.alert,
+.student_assignment,.discussion-topic,.discussion-entry,.entry-content,.userMessage,.ic-notification,.ic-Action-header,.ic-DashboardCard__action-container,.alert,
+${GLOBAL_NAV_TRAY},${DISCUSSION_TOOLBAR},${DISCUSSION_LAYOUT} :is([role="tablist"],[role="tabpanel"],[role="tab"],[data-testid="discussions-split-screen-view-content"]),
 .ic-Super-toggle__switch,.ic-flash-info,.ui-menu,.al-options,.ic-Dashboard-Activity,.stream_header,.stream-details,
 .module-sequence-footer,.ic-Form-control input,.ic-Input,.question,.summary,.rs-margin-all,
 .unpinned-discussions-v2__wrapper,.closed-for-comments-discussions-v2__wrapper,.discussions-v2__container-image,
@@ -160,13 +172,15 @@ table.summary :is(th,td):not([style*="background" i]),.summary :is(th,td):not([s
 #files-table,#files-table :is([class*="-view-table"],[class*="-head"],[class*="-view-row"],[class*="-colHeader"]),
 .ui-tabs .ui-tabs-nav :is(li.ui-tabs-active,li.ui-state-active,li.ui-tabs-active a,li.ui-state-active a),
 [class*="kl_"] :is(.kl_flex_column,.kl_shadow_b3,.kl_panel_content):not([style*="background" i]),.bs-btn-outline-light,.dp-course-link{background-color:var(--bk-card-bg)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I}}
+${GLOBAL_NAV_TRAY} :is([class*="-heading"],[class*="-text"]):not(a,a *){color:var(--bk-text)${I}}
+${DISCUSSION_LAYOUT} [role="tab"][aria-selected="true"]{background-color:var(--bk-surface-2)${I};border-block-end-color:var(--bk-accent)${I}}
 .fc-today{background-color:var(--bk-accent-soft)${I}}
 .ic-DashboardCard__header-button-bg{background-color:var(--bk-surface-2)${I}}
 .ic-DashboardCard:has(.ic-DashboardCard__header_image) .ic-DashboardCard__header-button-bg{background-color:rgba(0,0,0,.45)${I}}
 .ic-app-header .menu-item__badge,#skip_navigation_link{background-color:var(--bk-accent)${I};color:var(--bk-accent-text)${I}}
 .mini_month .today .day_number{color:var(--bk-accent-text)${I}}
 .ic-DashboardCard__header-subtitle,.ic-DashboardCard__header-term,.ig-details,.text-muted,.muted,.ic-Action-header__Secondary,
-.screenreader-only+span,.grade_details,.details{color:var(--bk-muted)${I}}
+.screenreader-only+span,.grade_details,.details,.todo-details__context,.todo-details>p{color:var(--bk-muted)${I}}
 ${PLAIN_LINK},#section-tabs a,a.ig-title{color:var(--bk-accent)${I}}
 .ic-DashboardCard__header-title,h1.course-title,.mini-cal-month-and-year :is(.month_name,.year_number){color:var(--bk-text)${I}}
 .ic-DashboardCard__header-title span{color:inherit${I}}
@@ -174,7 +188,7 @@ ${PLAIN_LINK},#section-tabs a,a.ig-title{color:var(--bk-accent)${I}}
 input,textarea,select,[class*="-checkboxFacade__facade"],#course_summaries h3{background-color:var(--bk-surface-2)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I}}
 hr,th,td,.ig-header,.ic-Table td,.ic-Table th{border-color:var(--bk-border)${I}}
 .user_content,.show-content,h1,h2,h3,h4,h5,h6,label,legend,p,li{color:var(--bk-text)}
-.ic-app-nav-toggle-and-crumbs,#breadcrumbs,.ic-app-crumbs,#breadcrumbs li{background-color:var(--bk-page-bg)${I};border-color:var(--bk-border)${I}}
+.ic-app-nav-toggle-and-crumbs,#breadcrumbs,.ic-app-crumbs,#breadcrumbs li{background-color:var(--bk-bg)${I};border-color:var(--bk-border)${I}}
 #breadcrumbs li,#breadcrumbs li a,#breadcrumbs li::after,#breadcrumbs li+li::before{color:var(--bk-muted)${I}}
 #breadcrumbs li:last-child,#breadcrumbs li:last-child a{color:var(--bk-text)${I}}
 ${ACTIVE_NAV}{background-color:var(--bk-surface-2)${I}}
@@ -183,9 +197,11 @@ ${NAV_HUES}
 #header .ic-app-header__menu-list-link:hover :is(svg,svg path,.ic-icon-svg),${ACTIVE_NAV} :is(svg,svg path,.ic-icon-svg){fill:var(--bk-h,var(--bk-accent))${I}}
 ${ACTIVE_NAV} .menu-item-icon-container{color:var(--bk-h,var(--bk-accent))${I}}
 ${NEUTRAL_BUTTONS},
+${DISCUSSION_BUTTON},${DISCUSSION_BUTTON} ${INSTUI_BUTTON_CONTENT},
 #grades_summary :is(.toggle_comments_link,.toggle_score_details_link,.toggle_rubric_assessments_link,.toggle_final_grade_info),
 a.score_details_link,.ui-button:not(.ui-button-primary,.btn-primary,.Button--primary),
 .ic-Action-header__Secondary :is(button,.Button:not(.Button--primary)),[class*="-textInput__facade"]{background:var(--bk-surface-2)${I};color:var(--bk-text)${I};border-color:var(--bk-border)${I};text-shadow:none${I}}
+${DISCUSSION_BUTTON}:hover:not(:disabled,[aria-disabled="true"]) ${INSTUI_BUTTON_CONTENT}{background-color:var(--bk-accent-soft)${I}}
 #grades_summary :is(.toggle_comments_link,.toggle_score_details_link,.toggle_rubric_assessments_link) i,a.score_details_link i{color:inherit${I}}
 #grades_summary :is(th,td){background-color:transparent${I}}
 #grades_summary :is(.score_details_table,.comments_details,.rubric_assessments,.rubric_container,.rubric_table),
@@ -375,10 +391,9 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   const hasImage = !!(bg && opts.backgroundUrl);
   const art = !hasImage && theme.art;
   const layered = hasImage || !!art;
-  // With a background image, page-level surfaces turn transparent and cards go slightly
-  // translucent so the image shows through without hurting legibility.
+  // Canvas shows wallpaper through the outer layout. Its reading surfaces are solid.
   const pageBg = layered ? 'transparent' : 'var(--bk-bg)';
-  const cardBg = layered
+  const cardBg = layered && platform !== 'canvas'
     ? `color-mix(in srgb, var(--bk-surface) 94%, transparent)`
     : 'var(--bk-surface)';
   let css = `:root{${varsToCss(vars)}--bk-page-bg:${pageBg};--bk-card-bg:${cardBg};color-scheme:${theme.mode}}`;
@@ -396,9 +411,10 @@ function lmsThemeCss(theme: Theme, platform: Platform, opts: LmsCssOptions, plat
   if (art) {
     css += `html body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:${artUrl(art, globalThis.innerWidth || 1440, globalThis.innerHeight || 900, 0, platform === 'canvas' ? art.colors : pageArtColors(art, theme.colors.bg))} center/cover}`;
   }
-  // Full-strength art, with the course content on frosted glass so it stays readable.
-  if (art && platform === 'canvas') {
-    css += `.ic-Layout-contentMain{background:color-mix(in srgb,var(--bk-bg) 82%,transparent)${I};border:1px solid color-mix(in srgb,var(--bk-text) 14%,transparent);border-radius:18px;margin:14px${I}}`;
+  if (layered && platform === 'canvas') {
+    css += `
+#DashboardCard_Container,:is(#content,.ic-Layout-contentMain):has(#DashboardCard_Container){background-color:transparent${I}}
+.ic-Layout-contentMain:not(:has(#DashboardCard_Container)){border:1px solid color-mix(in srgb,var(--bk-text) 14%,transparent);border-radius:18px;margin:14px${I}}`;
   }
   if (hasImage && bg) {
     const url = opts.backgroundUrl!.replace(/["\\\n]/g, '');
