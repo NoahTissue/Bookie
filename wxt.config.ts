@@ -21,7 +21,8 @@ export default defineConfig({
     build: { target: 'chrome116', cssMinify: true, sourcemap: false },
   }),
   manifest: {
-    name: 'Bookie',
+    name: 'Bookie for Canvas: Themes, Search & Grades',
+    short_name: 'Bookie',
     description:
       'Makes Canvas look better and work faster: themes, grades, to-dos, search, previews and what’s new in your classes.',
     minimum_chrome_version: '116',

@@ -4,7 +4,7 @@
 
 | Field | Value |
 | --- | --- |
-| Title | Bookie |
+| Title | Bookie for Canvas: Themes, Search & Grades |
 | Summary | Makes Canvas look better and work faster: themes, grades, to-dos, search, previews and what’s new in your classes. |
 | Category | Education |
 | Primary language | English (United States) |
@@ -121,7 +121,7 @@ See [store listing fields](https://developer.chrome.com/docs/webstore/cws-dashbo
 
 ## Preflight audit for the publisher
 
-- **Purpose and branding.** One student study workspace tied to LMS coursework. The manifest uses the independent Bookie name and a 104-character summary without vendor marks. The listing identifies compatibility and discloses non-affiliation. Artwork shows fictional courses and the original Bookie logo.
+- **Purpose and branding.** One student study workspace tied to LMS coursework. The name leads with the independent Bookie brand and names Canvas only to say what it works with ("for Canvas"); the summary has no vendor marks. The listing identifies compatibility and discloses non-affiliation. Artwork shows fictional courses and the original Bookie logo.
 - **Execution and access.** MV3 service worker and locally bundled code. The extension page CSP allows `script-src 'self'` and blocks plugins. Required permissions cover the listed features, optional notifications have a feature prompt, and custom host access requires a site-specific Chrome grant. The two web-accessible resources have dynamic URLs.
 - **User data.** In-product affirmative consent precedes LMS reads. Canvas API calls stay on the current HTTPS school origin, use GET and reject redirects. The privacy page covers local storage, Chrome sync, optional provider content and exports. The policies use the same disclosures as the listing, including Limited Use.
 - **Listing quality and safety.** Reviewers can test real screens with the built-in sample dataset. Bookie contains no ads, payments, gambling features, tracking, injected remote scripts or quiz assistance. Quiz Safe Mode is covered by browser tests. The store assets and the extension package are uploaded separately.

@@ -43,16 +43,16 @@ function board(a, { title, text, shot, anchor, zoom, top, left }) {
 ${frame(shot, { x: 64, y: 204, w: 1152, h: 560, anchor, zoom, top, left })}`;
 }
 
-/** How far Bookie insets Canvas's page content, in CSS px (`.ic-Layout-contentMain` margin). */
-export const HERO_INSET = 14;
-
-/** Canvas on the left, the same dashboard with Bookie (Holographic theme) on the right, cards lined up
- * exactly. The split runs through the middle of the second card. */
+/** Canvas on the left, the same dashboard with Bookie (Holographic theme) on the right. The split runs through
+ * the middle of the second course card; the Bookie half is scaled and shifted so that card, and the row of
+ * cards with it, line up exactly across the split (capture.mjs records where each card sits in both shots). */
 function hero(a) {
-  const W = 1152, H = 452, crop = { x: 0, y: 0, w: 1440 + HERO_INSET };
-  const s = W / crop.w;
-  const seam = Math.round((541 - crop.x) * s); // centre of the second card
-  const img = (src, width, dx, dy) => `<img src="${src}" style="position:absolute;width:${width * s}px;left:${-(crop.x + dx) * s}px;top:${-(crop.y + dy) * s}px">`;
+  const W = 1152, H = 452, s = W / 1440;
+  const p = a.hero.plain[1], q = a.hero.holo[1];
+  const k = p.w / q.w; // Bookie's themed cards are a touch narrower
+  const dx = p.x - q.x * k, dy = p.y - q.y * k;
+  const seam = Math.round((p.x + p.w / 2) * s);
+  const img = (src, width, x, y) => `<img src="${src}" style="position:absolute;width:${width * s}px;left:${x * s}px;top:${y * s}px"></img>`.replace('></img>', '>');
   return `<div class="head">${brand(a).replace(/style="[^"]*"/, '')}
 <h1 style="font-size:58px;width:1000px">Bookie makes Canvas look better and work faster.</h1></div>
 <div class="label" style="left:64px;top:268px">Canvas</div>
@@ -60,7 +60,7 @@ function hero(a) {
 <div class="win" style="left:64px;top:296px;width:${W}px;height:${H + 30}px">
 <div class="bar"><i></i><i></i><i></i><span class="url">school.instructure.com</span></div>
 <div class="view">
-${img(a.shots.holo, 1440 + HERO_INSET, HERO_INSET, HERO_INSET)}
+${img(a.shots.holo, 1440 * k, dx, dy)}
 <div style="position:absolute;inset:0;width:${seam}px;overflow:hidden">${img(a.shots.plain, 1440, 0, 0)}</div>
 <div style="position:absolute;top:0;bottom:0;left:${seam - 1}px;width:3px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.1)"></div>
 <div style="position:absolute;top:50%;left:${seam}px;width:40px;height:40px;margin:-20px 0 0 -20px;border-radius:50%;background:#fff;
@@ -94,6 +94,7 @@ export async function renderBoards({ raw, output, logo, dataUrl, only }) {
   const font = `data:font/woff2;base64,${(await readFile('public/parkinsans-latin.woff2')).toString('base64')}`;
   const shots = Object.fromEntries(await Promise.all(['plain', 'holo', 'themes', 'search', 'peek', 'news-tags', 'whatif']
     .map(async (n) => [n, await dataUrl(`${raw}/${n}.png`)])));
+  const hero = JSON.parse(await readFile(`${raw}/hero.json`, 'utf8'));
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
@@ -101,7 +102,7 @@ export async function renderBoards({ raw, output, logo, dataUrl, only }) {
       if (only?.length && !only.includes(b.file)) continue;
       const w = b.w ?? 1280, h = b.h ?? 800;
       await page.setViewportSize({ width: w, height: h });
-      await page.setContent(`<!doctype html><style>${css(font)}</style><body style="--w:${w}px;--h:${h}px">${b.render({ logo, shots })}</body>`);
+      await page.setContent(`<!doctype html><style>${css(font)}</style><body style="--w:${w}px;--h:${h}px">${b.render({ logo, shots, hero })}</body>`);
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(150);
       await page.screenshot({ path: `${output}/${b.file}` });
