@@ -1,50 +1,30 @@
 // Store screenshots and promo tiles, shot on a realistic Canvas mock (store/canvas-mock.mjs).
 // Run from the repo root after npm run build:   node store/capture.mjs
-// --icons renders the padded Web Store icon before building. --raw-only stops after the raw shots.
+// --icons renders the toolbar icons and the Web Store icon from assets/app-icon-*.svg before building. --raw-only stops after the raw shots.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from '@playwright/test';
 import * as mock from './canvas-mock.mjs';
 
-const logo = `data:image/png;base64,${(await readFile('assets/bookie-v3.png')).toString('base64')}`;
+const logo = `data:image/svg+xml;base64,${(await readFile('assets/app-icon-halftone.svg')).toString('base64')}`;
 
 if (process.argv.includes('--icons')) {
+  // Both app icon choices (Settings > Appearance > App icon), drawn from their SVGs at each size.
   const browser = await chromium.launch();
   try {
     const page = await browser.newPage();
-    const icon = await page.evaluate(async (url) => {
-      const image = new Image();
-      image.src = url;
-      await image.decode();
-      const source = document.createElement('canvas');
-      source.width = image.width;
-      source.height = image.height;
-      const input = source.getContext('2d');
-      input.drawImage(image, 0, 0);
-      const { data } = input.getImageData(0, 0, source.width, source.height);
-      let left = source.width, top = source.height, right = 0, bottom = 0;
-      for (let y = 0; y < source.height; y++) {
-        for (let x = 0; x < source.width; x++) {
-          // The source cutout has a few almost-transparent pixels outside the logo.
-          if (data[(y * source.width + x) * 4 + 3] <= 8) continue;
-          left = Math.min(left, x);
-          right = Math.max(right, x);
-          top = Math.min(top, y);
-          bottom = Math.max(bottom, y);
-        }
+    for (const [name, prefix] of [['halftone', ''], ['peek', 'peek-']]) {
+      const svg = (await readFile(`assets/app-icon-${name}.svg`)).toString('base64');
+      for (const size of [16, 32, 48, 128]) {
+        await page.setViewportSize({ width: size, height: size });
+        await page.setContent(`<style>html,body{margin:0;background:transparent}img{display:block}</style><img src="data:image/svg+xml;base64,${svg}" width="${size}" height="${size}">`);
+        await page.locator('img').evaluate((img) => img.decode());
+        const png = await page.screenshot({ omitBackground: true });
+        await writeFile(`public/icon/${prefix}${size}.png`, png);
+        if (!prefix && size === 128) await writeFile('store/assets/store-icon-128.png', png);
       }
-      const width = right - left + 1, height = bottom - top + 1;
-      const scale = 128 / Math.max(width, height);
-      const w = Math.round(width * scale), h = Math.round(height * scale);
-      const target = document.createElement('canvas');
-      target.width = target.height = 128;
-      const ctx = target.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(source, left, top, width, height, Math.round((128 - w) / 2), Math.round((128 - h) / 2), w, h);
-      return target.toDataURL('image/png').split(',')[1];
-    }, logo);
-    await writeFile('public/icon/128.png', Buffer.from(icon, 'base64'));
+    }
   } finally {
     await browser.close();
   }

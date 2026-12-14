@@ -6,7 +6,7 @@ import { useTheme } from '../../features/focus/controller';
 import { COURSE_SLOTS } from '../../features/themes/course-colors';
 import { BUILT_IN_THEMES } from '../../features/themes/presets';
 import type { Theme } from '../../features/themes/types';
-import { Icon, Segmented, ThemeTile } from '../../pages/components';
+import { BookieLogo, Icon, Segmented, ThemeTile } from '../../pages/components';
 import { useAppliedTheme, useCustomThemes, useItem, useSettings } from '../../pages/hooks';
 import { STEPS, type StepId } from './steps';
 
@@ -58,7 +58,7 @@ export function Welcome() {
     <main class="wl" data-step={step.id}>
       <div class="wl-blobs" aria-hidden="true"><i /><i /><i /></div>
       <header class="wl-top">
-        <img src="/wordmark.png" alt="Bookie" class="h-8 w-auto" />
+        <BookieLogo size={32} />
         <ol class="wl-dots" aria-label="Steps">
           {STEPS.map((s, i) => (
             <li key={s.id}><button type="button" aria-label={`Step ${i + 1}: ${s.title}`} aria-current={i === at ? 'step' : undefined} data-done={i < at || undefined} onClick={() => go(i)} /></li>
@@ -220,7 +220,7 @@ function Done() {
   return (
     <div class="wl-done">
       <div class="wl-confetti" aria-hidden="true">
-        {bits.map((i) => <i key={i} style={{ '--a': `${(i * 137.5) % 360}deg`, '--r': `${120 + (i * 53) % 220}px`, '--c': ['#FF4D4D', '#FF8A1F', '#FFC21A', '#2F7BF6', '#8B5CF6', '#10B981'][i % 6], '--d': `${(i % 8) * 25}ms` }} />)}
+        {bits.map((i) => <i key={i} style={{ '--a': `${(i * 137.5) % 360}deg`, '--r': `${120 + (i * 53) % 220}px`, '--c': ['#4D6BFF', '#8B5CF6', '#FF2E93', '#19D8F0', '#F2B200'][i % 5], '--s': `${6 + (i * 7) % 9}px`, '--d': `${(i % 8) * 25}ms` }} />)}
       </div>
       <div class="wl-check"><Icon name="check" size={56} /></div>
       <p class="wl-hint"><kbd class="kbd">Ctrl</kbd> <kbd class="kbd">K</kbd> on Canvas opens everything.</p>

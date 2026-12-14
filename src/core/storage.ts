@@ -10,7 +10,13 @@ export type CardDensity = 'compact' | 'comfortable' | 'spacious';
 export type CardColorMode = 'accent' | 'tinted' | 'minimal';
 export const MOTION_STYLES = ['slide', 'pop', 'none'] as const;
 export const LAUNCHER_VISIBILITY = { visible: 'Always show', hover: 'Show on hover', hidden: 'Hidden' } as const;
-export const LAUNCHER_STYLES = { full: 'Logo and label', icon: 'Logo only', label: 'Label only' } as const;
+export const APP_ICONS = { halftone: 'Halftone', peek: 'Peek' } as const;
+export type AppIcon = keyof typeof APP_ICONS;
+
+/** The icon file for a choice. Halftone is the manifest default (public/icon/<size>.png). */
+export function appIconPath(icon: AppIcon, size: 16 | 32 | 48 | 128): string {
+  return icon === 'peek' ? `/icon/peek-${size}.png` : `/icon/${size}.png`;
+}
 
 export interface Settings {
   lightThemeId: string;
@@ -24,7 +30,8 @@ export interface Settings {
   themeLms: boolean;
   motion: (typeof MOTION_STYLES)[number];
   launcherVisibility: keyof typeof LAUNCHER_VISIBILITY;
-  launcherStyle: keyof typeof LAUNCHER_STYLES;
+  /** Toolbar icon and the logo on the Bookie button. */
+  appIcon: AppIcon;
   showGradeBadges: boolean;
   /** Canvas layout polish (see buildPolishCss). */
   modernCards: boolean;
@@ -71,7 +78,7 @@ export const DEFAULT_SETTINGS: Settings = {
   themeLms: true,
   motion: 'slide',
   launcherVisibility: 'visible',
-  launcherStyle: 'full',
+  appIcon: 'halftone',
   showGradeBadges: true,
   modernCards: true,
   hideNativeTodo: false,
@@ -107,11 +114,13 @@ type StoredSettings = Partial<Settings> & {
   launcherSize?: string;
   launcherColor?: string;
   showLauncherTaskCount?: boolean;
+  /** Removed: the Bookie button is always the eyes now. */
+  launcherStyle?: string;
 };
 
 export function mergeSettings(s: StoredSettings | null | undefined): Settings {
-  const { showSidebarLauncher, launcherSize, launcherColor, showLauncherTaskCount, ...v } = s ?? {};
-  const { launcherVisibility, launcherStyle } = v;
+  const { showSidebarLauncher, launcherSize, launcherColor, showLauncherTaskCount, launcherStyle: _style, ...v } = s ?? {};
+  const { launcherVisibility } = v;
   const defaultVisibility = showSidebarLauncher === false ? 'hidden' : DEFAULT_SETTINGS.launcherVisibility;
   return {
     ...DEFAULT_SETTINGS,
@@ -119,8 +128,7 @@ export function mergeSettings(s: StoredSettings | null | undefined): Settings {
     motion: MOTION_STYLES.includes(v.motion!) ? v.motion! : DEFAULT_SETTINGS.motion,
     launcherVisibility: typeof launcherVisibility === 'string' && Object.hasOwn(LAUNCHER_VISIBILITY, launcherVisibility)
       ? launcherVisibility : defaultVisibility,
-    launcherStyle: typeof launcherStyle === 'string' && Object.hasOwn(LAUNCHER_STYLES, launcherStyle)
-      ? launcherStyle : DEFAULT_SETTINGS.launcherStyle,
+    appIcon: typeof v.appIcon === 'string' && Object.hasOwn(APP_ICONS, v.appIcon) ? v.appIcon : DEFAULT_SETTINGS.appIcon,
     rotate: { ...DEFAULT_SETTINGS.rotate, ...v.rotate },
     focus: { ...DEFAULT_SETTINGS.focus, ...v.focus },
     breathing: { ...DEFAULT_SETTINGS.breathing, ...v.breathing },

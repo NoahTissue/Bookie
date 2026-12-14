@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256"><defs><clipPath id="p10"><circle cx="128" cy="128" r="122"/></clipPath><mask id="moon10"><rect width="256" height="256" fill="#fff"/><circle cx="196" cy="56" r="22" fill="#000"/></mask></defs>
+  <g clip-path="url(#p10)"><rect width="256" height="256" fill="#1A1C8F"/>
+  <circle cx="184" cy="66" r="24" fill="#F2B200" mask="url(#moon10)"/><circle cx="64" cy="56" r="4" fill="#fff"/><circle cx="96" cy="34" r="3" fill="#fff" opacity=".7"/><circle cx="138" cy="52" r="2.5" fill="#fff" opacity=".6"/>
+  <circle cx="98" cy="136" r="30" fill="#fff"/><circle cx="107.3" cy="124.75" r="11.25" fill="#1A1C8F"/><circle cx="111.24" cy="120.81" r="3.6" fill="#fff"/><circle cx="158" cy="136" r="30" fill="#fff"/><circle cx="167.3" cy="124.75" r="11.25" fill="#1A1C8F"/><circle cx="171.24" cy="120.81" r="3.6" fill="#fff"/>
+  <rect x="24" y="144" width="208" height="130" rx="22" fill="#3B63EE"/><rect x="40" y="214" width="176" height="12" rx="6" fill="#fff" opacity=".9"/>
+  <ellipse cx="64" cy="146" rx="16" ry="11" fill="#E8641B"/><ellipse cx="192" cy="146" rx="16" ry="11" fill="#E8641B"/></g></svg>

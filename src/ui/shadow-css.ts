@@ -145,28 +145,31 @@ animation:bk-spark 700ms cubic-bezier(.2,.7,.3,1) 250ms both}
 100%{opacity:0;transform:rotate(var(--a)) translateY(-30px) scale(.6)}}
 .bk-spark{color:var(--bk-muted);flex:none}.bk-spark-up{color:var(--bk-success)}.bk-spark-down{color:var(--bk-danger)}
 
-.launcher{position:fixed;right:20px;bottom:20px;height:48px;padding:0 18px 0 12px;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+.launcher{position:fixed;right:20px;bottom:20px;width:58px;height:48px;padding:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;
 border:1px solid var(--bk-accent);border-radius:999px;background:var(--bk-accent);color:var(--bk-accent-text);box-shadow:0 10px 30px -8px rgba(0,0,0,.4);
 font:700 14px/1 "Bookie Parkinsans",var(--bk-font);white-space:nowrap;cursor:pointer;
 transition:transform 380ms var(--bk-bounce),filter var(--bk-t);z-index:2;animation:bk-rise 600ms var(--bk-spring)}
 .launcher:hover{transform:translateY(-3px) scale(1.03);filter:brightness(1.07)}
-.launcher:hover .bk-launcher-logo{animation:bk-wiggle 600ms var(--ease-3)}
+.launcher[data-blink] .bk-lid-up{animation:bk-once-up 400ms linear}.launcher[data-blink] .bk-lid-lo{animation:bk-once-lo 400ms linear}
+.launcher:hover .bk-lid-up{animation:bk-blink-up 1500ms linear}.launcher:hover .bk-lid-lo{animation:bk-blink-lo 1500ms linear}
 .launcher:active{transform:scale(.94);transition-duration:90ms}
-.launcher[data-style="label"]{padding-inline:16px}
-.launcher[data-style="icon"]{width:48px;padding:0}
-.launcher[data-style="label"] .bk-launcher-logo,.launcher[data-style="icon"] .bk-launcher-label{display:none}
-.bk-launcher-logo{display:block;flex:none;width:24px;height:24px}
-.bk-launcher-logo img,.bk-launcher-logo svg{display:block;width:100%;height:100%}
-.bk-launcher-count{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-right:-6px;padding:0 6px;border-radius:999px;
+.bk-launcher-eyes{display:block;flex:none;width:38px;height:22px}
+.bk-launcher-eyes svg{display:block;width:100%;height:100%;overflow:visible}
+.bk-launcher-count{position:absolute;top:-5px;right:-5px;display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:999px;box-shadow:0 0 0 1px var(--bk-bg);
 background:var(--bk-accent-text);color:var(--bk-accent);font-size:12px;font-variant-numeric:tabular-nums}
-.launcher[data-style="icon"] .bk-launcher-count{position:absolute;top:-5px;right:-5px;margin:0;box-shadow:0 0 0 1px var(--bk-bg)}
 @media (hover:hover){
   .launcher[data-visibility="hover"]{opacity:0;animation:none;transition:opacity var(--bk-t)}
   .launcher[data-visibility="hover"]::before{content:"";position:absolute;inset:0 -20px -20px 0}
   .launcher[data-visibility="hover"]:is(:hover,:focus-visible){opacity:1;transform:none}
 }
 @keyframes bk-rise{from{opacity:0;transform:translateY(20px) scale(.9)}}
-@keyframes bk-wiggle{25%{transform:rotate(-10deg)}60%{transform:rotate(8deg)}}
+/* Two blinks: the lids meet fast, stay shut a beat, part a little slower. */
+@keyframes bk-blink-up{0%,22%,44%,68%,100%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}7%,11%,51%,55%{transform:translateY(21px);animation-timing-function:cubic-bezier(.2,.4,.4,1)}}
+@keyframes bk-blink-lo{0%,22%,44%,68%,100%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}7%,11%,51%,55%{transform:translateY(-8px);animation-timing-function:cubic-bezier(.2,.4,.4,1)}}
+/* One idle blink. */
+@keyframes bk-once-up{0%,100%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}30%,45%{transform:translateY(21px);animation-timing-function:cubic-bezier(.2,.4,.4,1)}}
+@keyframes bk-once-lo{0%,100%{transform:none;animation-timing-function:cubic-bezier(.5,0,.9,.6)}30%,45%{transform:translateY(-8px);animation-timing-function:cubic-bezier(.2,.4,.4,1)}}
+@media (prefers-reduced-motion:reduce){.launcher :is(.bk-lid-up,.bk-lid-lo){animation:none!important}}
 /* A floating sheet that springs in from the right. */
 .drawer{position:fixed;top:10px;right:10px;bottom:10px;width:404px;max-width:calc(100% - 20px);display:flex;flex-direction:column;background:var(--bk-bg);
 border:0;border-radius:22px;overflow:hidden;box-shadow:0 30px 70px -18px rgba(0,0,0,.42),0 2px 6px rgba(0,0,0,.06);
@@ -176,6 +179,9 @@ visibility:hidden;transform:translateX(calc(100% + 30px));transition:transform 3
 .breath-box{animation:var(--bk-motion,none) 180ms var(--ease-3)}
 .drawer-head{display:flex;align-items:center;gap:2px;padding:14px 10px 10px 18px}
 .brand{font-family:"Bookie Parkinsans",var(--bk-font);font-weight:700}
+.brand-lockup{display:inline-flex;align-items:flex-end;gap:6px}
+.brand-eyes{display:block;flex:none;width:30px;padding-bottom:3px}
+.brand-eyes svg{display:block;width:100%;height:auto}
 .brand .bk-i{color:var(--bk-muted)}
 .drawer-tabs{padding:0 14px 6px}
 .drawer-body{flex:1;overflow:auto;padding:14px 16px 20px;display:flex;flex-direction:column;gap:var(--bk-s4);overscroll-behavior:contain}
