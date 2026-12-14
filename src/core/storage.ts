@@ -9,6 +9,8 @@ export type GridColumns = 'auto' | 2 | 3 | 4;
 export type CardDensity = 'compact' | 'comfortable' | 'spacious';
 export type CardColorMode = 'accent' | 'tinted' | 'minimal';
 export const MOTION_STYLES = ['slide', 'pop', 'none'] as const;
+export const LAUNCHER_VISIBILITY = { visible: 'Always show', hover: 'Show on hover', hidden: 'Hidden' } as const;
+export const LAUNCHER_STYLES = { full: 'Logo and label', icon: 'Logo only', label: 'Label only' } as const;
 
 export interface Settings {
   lightThemeId: string;
@@ -21,7 +23,8 @@ export interface Settings {
   /** Turn off theming on LMS pages while keeping the sidebar and palette. */
   themeLms: boolean;
   motion: (typeof MOTION_STYLES)[number];
-  showSidebarLauncher: boolean;
+  launcherVisibility: keyof typeof LAUNCHER_VISIBILITY;
+  launcherStyle: keyof typeof LAUNCHER_STYLES;
   showGradeBadges: boolean;
   /** Canvas layout polish (see buildPolishCss). */
   modernCards: boolean;
@@ -35,6 +38,12 @@ export interface Settings {
   hideUngradedCards: boolean;
   /** Show calendar events alongside assignments in to-do lists. */
   showEvents: boolean;
+  /** Canvas: search every assignment, discussion, page, file and quiz in all your classes from the command bar. */
+  classSearch: boolean;
+  /** Canvas: preview pages, assignments and files in place (hover a link, or Space on it). */
+  peek: boolean;
+  /** Canvas: flag what teachers added to a class since you last looked. */
+  whatsNew: boolean;
   gradeGoal: number;
   focus: { work: number; short: number; long: number; longEvery: number; autoStart: boolean; notify: boolean };
   breathing: { seconds: number; inhale: number; hold: number; exhale: number };
@@ -61,7 +70,8 @@ export const DEFAULT_SETTINGS: Settings = {
   rotate: { enabled: false, every: 'day', themeIds: [] },
   themeLms: true,
   motion: 'slide',
-  showSidebarLauncher: true,
+  launcherVisibility: 'visible',
+  launcherStyle: 'full',
   showGradeBadges: true,
   modernCards: true,
   hideNativeTodo: false,
@@ -72,6 +82,9 @@ export const DEFAULT_SETTINGS: Settings = {
   hideCardFooter: false,
   hideUngradedCards: false,
   showEvents: true,
+  classSearch: true,
+  peek: true,
+  whatsNew: true,
   gradeGoal: 90,
   focus: { work: 25, short: 5, long: 15, longEvery: 4, autoStart: false, notify: false },
   breathing: { seconds: 60, inhale: 4, hold: 4, exhale: 6 },
@@ -89,12 +102,25 @@ export async function getSettings(): Promise<Settings> {
   return mergeSettings(await settingsItem.getValue());
 }
 
-export function mergeSettings(s: Partial<Settings> | null | undefined): Settings {
-  const v = s ?? {};
+type StoredSettings = Partial<Settings> & {
+  showSidebarLauncher?: boolean;
+  launcherSize?: string;
+  launcherColor?: string;
+  showLauncherTaskCount?: boolean;
+};
+
+export function mergeSettings(s: StoredSettings | null | undefined): Settings {
+  const { showSidebarLauncher, launcherSize, launcherColor, showLauncherTaskCount, ...v } = s ?? {};
+  const { launcherVisibility, launcherStyle } = v;
+  const defaultVisibility = showSidebarLauncher === false ? 'hidden' : DEFAULT_SETTINGS.launcherVisibility;
   return {
     ...DEFAULT_SETTINGS,
     ...v,
     motion: MOTION_STYLES.includes(v.motion!) ? v.motion! : DEFAULT_SETTINGS.motion,
+    launcherVisibility: typeof launcherVisibility === 'string' && Object.hasOwn(LAUNCHER_VISIBILITY, launcherVisibility)
+      ? launcherVisibility : defaultVisibility,
+    launcherStyle: typeof launcherStyle === 'string' && Object.hasOwn(LAUNCHER_STYLES, launcherStyle)
+      ? launcherStyle : DEFAULT_SETTINGS.launcherStyle,
     rotate: { ...DEFAULT_SETTINGS.rotate, ...v.rotate },
     focus: { ...DEFAULT_SETTINGS.focus, ...v.focus },
     breathing: { ...DEFAULT_SETTINGS.breathing, ...v.breathing },
@@ -176,6 +202,27 @@ export const plannerItem = storage.defineItem<StudyBlock[]>('local:planner', { f
 export const snapshotsItem = storage.defineItem<Record<string, LmsSnapshot>>('local:snapshots', {
   fallback: {},
 });
+
+/** A class's searchable contents (module items, pages, files, assignments), per course key. */
+export interface ClassItem {
+  /** `kind:contentId`, so a file listed in a module and in Files is one result. */
+  id: string;
+  title: string;
+  kind: 'page' | 'file' | 'assignment' | 'discussion' | 'quiz' | 'link' | 'tool';
+  url: string;
+  /** The module it sits in, when it came from Modules. */
+  module?: string;
+}
+export const classIndexItem = storage.defineItem<Record<string, { at: number; items: ClassItem[] }>>('local:classIndex', { fallback: {} });
+
+/** What's New: per course key, item id → 0 once known or opened, else the time Bookie first saw it. */
+export const newItemsItem = storage.defineItem<Record<string, Record<string, number>>>('local:newItems', { fallback: {} });
+
+/** The sidebar section that was open last. */
+export const sidebarTabItem = storage.defineItem<string>('local:sidebarTab', { fallback: 'themes' });
+
+/** Set once the welcome flow has been finished or skipped. */
+export const onboardedItem = storage.defineItem<boolean>('local:onboarded', { fallback: false });
 
 /** Consent applies to this browser profile and is never carried over by sync or backups. */
 export const lmsAccessItem = storage.defineItem<boolean>('local:lmsAccess', { fallback: false });

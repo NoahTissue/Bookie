@@ -6,3 +6,5 @@ web-ext.config.ts
 *.zip
 e2e/screens
 test-results
+# Raw Canvas shots behind the store composites (node store/capture.mjs)
+store/assets/raw/

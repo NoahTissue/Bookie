@@ -13,7 +13,11 @@ const TICK = 'focus-tick';
 
 export default defineBackground(() => {
   // Every listener is registered synchronously so the event that woke the worker is seen.
-  browser.runtime.onInstalled.addListener(() => void init());
+  browser.runtime.onInstalled.addListener(({ reason }) => {
+    void init();
+    // First install only: updates never interrupt with the welcome tour.
+    if (reason === 'install') void browser.tabs.create({ url: browser.runtime.getURL('/welcome.html') });
+  });
   browser.runtime.onStartup.addListener(() => void init());
   browser.permissions.onAdded.addListener(() => void syncCustomDomains());
   browser.permissions.onRemoved.addListener(() => void syncCustomDomains());

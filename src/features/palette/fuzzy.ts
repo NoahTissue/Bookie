@@ -46,11 +46,11 @@ function isWordStart(t: string, i: number): boolean {
   return /[\s\-_:/.()]/.test(p) || (/\d/.test(c) && !/\d/.test(p));
 }
 
-export function rank<T>(items: T[], query: string, text: (t: T) => string, limit = 50): { item: T; match: Match }[] {
+export function rank<T>(items: T[], query: string, text: (t: T) => string, limit = 50, boost?: (t: T) => number): { item: T; match: Match }[] {
   const out: { item: T; match: Match }[] = [];
   for (const item of items) {
     const m = fuzzyMatch(query, text(item));
-    if (m) out.push({ item, match: m });
+    if (m) out.push({ item, match: boost ? { ...m, score: m.score + boost(item) } : m });
   }
   out.sort((a, b) => b.match.score - a.match.score);
   return out.slice(0, limit);

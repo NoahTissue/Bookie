@@ -164,6 +164,7 @@ export function taskRow(ctx: UiCtx, t: Task, now: number): HTMLElement {
     check,
     body,
     h('div', { class: 'task-actions' },
+      ctx.canPeek(t.url) ? iconButton('eye', `Peek “${t.title}”`, () => void ctx.peek(t.url), 'btn btn-ghost btn-icon btn-sm') : null,
       iconButton(expanded ? 'chevron-down' : 'chevron-right', expanded ? 'Hide steps' : 'Break into steps', () => {
         if (expanded) state.expanded.delete(t.id);
         else state.expanded.add(t.id);

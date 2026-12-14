@@ -9,8 +9,10 @@ import type { ThemeEngine } from '../features/themes/engine';
 
 const HOST_TAG = 'bookie-badge';
 const BADGE_CSS = `:host{all:initial}.card-badge{zoom:1.2;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px;border-radius:9999px;
-background:var(--bk-surface);color:var(--bk-text);border:1px solid var(--bk-border);font:600 13px/1 var(--bk-font);
-font-variant-numeric:tabular-nums;box-shadow:0 2px 6px -2px rgba(11,22,51,.25)}.letter{color:var(--bk-accent)}`;
+background:var(--bk-surface);color:var(--bk-text);border:0;font:600 13px/1 var(--bk-font);
+font-variant-numeric:tabular-nums;box-shadow:0 2px 6px -2px rgba(11,22,51,.25)}.letter{color:var(--bk-accent)}
+.new{display:inline-flex;align-items:center;gap:4px;margin-inline-start:4px;padding-inline-start:8px;border-inline-start:1px solid var(--bk-border);color:var(--bk-accent)}
+.new:only-child{margin:0;padding:0;border:0}.new::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--bk-accent)}`;
 
 interface Badge extends HTMLElement {
   _tokens: HTMLStyleElement;
@@ -86,6 +88,8 @@ export function decorateCards(
   settings: Settings,
   engine: ThemeEngine,
   root: ParentNode = document,
+  /** What's New: course key → how many items are new. */
+  newCounts: Record<string, number> = {},
 ): void {
   // Forget elements the LMS has since thrown away.
   for (const el of touched) if (!el.isConnected) touched.delete(el);
@@ -140,7 +144,9 @@ export function decorateCards(
     // Grade badge
     let host = ref.badgeAnchor.querySelector<Badge>(`:scope > ${HOST_TAG}`);
     const pct = course?.scorePercent;
-    if (!settings.showGradeBadges || pct === null || pct === undefined) {
+    const fresh = course ? (newCounts[course.key] ?? 0) : 0;
+    const showGrade = settings.showGradeBadges && pct !== null && pct !== undefined;
+    if (!showGrade && !fresh) {
       host?.remove();
       return;
     }
@@ -151,13 +157,16 @@ export function decorateCards(
     host ??= createBadge(ref.badgeAnchor);
     const tokens = engine.tokenCss();
     if (host._tokens.textContent !== tokens) host._tokens.textContent = tokens;
-    const letter = course?.letter ?? letterFor(pct) ?? '';
-    const label = `${round(pct, 1).toFixed(1)}%`;
-    const text = `${label} ${letter}`;
+    const letter = showGrade ? (course?.letter ?? letterFor(pct!) ?? '') : '';
+    const label = showGrade ? `${round(pct!, 1).toFixed(1)}%` : '';
+    const text = `${label} ${letter} ${fresh}`;
     if (host._badge.dataset.text !== text) {
       host._badge.dataset.text = text;
-      host._badge.replaceChildren(label, Object.assign(document.createElement('span'), { className: 'letter', textContent: letter }));
-      host.setAttribute('aria-label', `Current grade ${label} ${letter}`);
+      const parts: (string | Node)[] = showGrade ? [label, Object.assign(document.createElement('span'), { className: 'letter', textContent: letter })] : [];
+      if (fresh) parts.push(Object.assign(document.createElement('span'), { className: 'new', textContent: `${fresh} new` }));
+      host._badge.replaceChildren(...parts);
+      const said = [showGrade ? `Current grade ${label} ${letter}` : '', fresh ? `${fresh} new since you last looked` : ''].filter(Boolean).join(', ');
+      host.setAttribute('aria-label', said);
       host.setAttribute('role', 'img');
     }
   });

@@ -23,7 +23,7 @@ export default defineConfig({
   manifest: {
     name: 'Bookie',
     description:
-      'A study workspace for your LMS with themes, a weekly planner, grade estimates, notes, and a focus timer.',
+      'Makes Canvas look better and work faster: themes, grades, to-dos, search, previews and what’s new in your classes.',
     minimum_chrome_version: '116',
     // activeTab: lets the popup offer "Use Bookie on this site" for the tab you clicked on.
     permissions: ['storage', 'alarms', 'scripting', 'activeTab'],

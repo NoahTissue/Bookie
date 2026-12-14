@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ART_KINDS, artUrl, pageArtColors } from '../src/features/themes/art';
-import { BUILT_IN_THEMES, DEFAULT_DARK, DEFAULT_LIGHT } from '../src/features/themes/presets';
+import { BUILT_IN_THEMES, DEFAULT_DARK, DEFAULT_LIGHT, findTheme } from '../src/features/themes/presets';
 import { auditColors, contrast, luminance, mix } from '../src/features/themes/contrast';
 import { exportTheme, importTheme, safeImageUrl, ThemeImportError } from '../src/features/themes/serialize';
 import { COURSE_SLOTS, courseSlot } from '../src/features/themes/course-colors';
@@ -21,16 +21,25 @@ describe('built-in themes', () => {
 
   it('ships the curated set and keeps ids that users may already have saved', () => {
     const names = BUILT_IN_THEMES.map((t) => t.name);
-    for (const n of ['Paper', 'Charcoal', 'Calendar', 'Calendar Night', 'Notebook', 'Vintage Paper', 'Ocean Breeze', 'Pastel Dreams',
+    for (const n of ['Paper', 'Charcoal', 'Mint Soda', 'Polar Night', 'Blackout', 'Vintage Paper', 'Ocean Breeze', 'Pastel Dreams',
       'Sage Garden', 'Catppuccin Mocha', 'Midnight Bloom', 'Amethyst Haze', 'Cosmic Night', 'Retro Terminal'])
       expect(names).toContain(n);
     const ids = BUILT_IN_THEMES.map((t) => t.id);
-    for (const id of ['cozy-paper', 'matcha', 'ocean', 'pastel-bloom', 'midnight-slate', 'graphite', 'dusk']) expect(ids).toContain(id);
+    for (const id of ['cozy-paper', 'matcha', 'ocean', 'pastel-bloom', 'graphite']) expect(ids).toContain(id);
+    // Retired look-alikes still resolve, so a saved choice never falls back to the default.
+    for (const id of ['calendar-light', 'notebook', 'midnight-slate', 'dusk', 'pantone-mocha-dark']) expect(findTheme(id)?.id).toBeTruthy();
+  });
+
+  it.each([
+    ['art-bloom', 'pastel-bloom'], ['art-city', 'neon-tokyo'], ['art-reef', 'deep-ocean'], ['art-cosmos', 'cosmic-night'],
+  ])('hides retired preset %s and resolves saved selections to %s', (retired, replacement) => {
+    expect(BUILT_IN_THEMES.some((t) => t.id === retired)).toBe(false);
+    expect(findTheme(retired)?.id).toBe(replacement);
   });
 
   it('ships the Pantone color grid, each with five card colors', () => {
     const pantone = BUILT_IN_THEMES.filter((t) => t.id.startsWith('pantone-'));
-    expect(pantone).toHaveLength(10);
+    expect(pantone).toHaveLength(6);
     for (const t of pantone) expect(t.cardGradients).toHaveLength(5);
     // The AA checks below only mean something if every color parsed.
     for (const t of BUILT_IN_THEMES)
@@ -79,7 +88,7 @@ describe('built-in themes', () => {
     expect(css).toMatch(/\.fc-today\{background-color:var\(--bk-accent-soft\)/);
     expect(css).toContain('[style*="background-color: rgb(19" i]');
     expect(css).toContain('[style*="background-color:#a" i]');
-    expect(buildLmsCss(DEFAULT_LIGHT, 'canvas')).not.toContain('baseButton__content');
+    expect(buildLmsCss(DEFAULT_LIGHT, 'canvas')).not.toContain('[data-testid="files-search-button"]');
   });
 
   it('defaults match DESIGN.md', () => {
@@ -108,9 +117,10 @@ describe('artwork themes', () => {
   });
 
   it('draws every scene and survives a share code', () => {
-    expect(new Set(arty.map((t) => t.art!.kind))).toEqual(new Set(ART_KINDS));
-    for (const t of arty) expect(decodeURIComponent(artUrl(t.art!, 300, 200))).not.toMatch(/NaN|undefined/);
-    for (const theme of arty) {
+    // Older share codes can still use scenes that no longer have a built-in preset.
+    const scenes = ART_KINDS.map((kind) => ({ ...DEFAULT_DARK, art: { kind, colors: ['#151222', '#A45168', '#47335F', '#141224'] } }));
+    for (const theme of [...scenes, ...arty]) {
+      expect(decodeURIComponent(artUrl(theme.art!, 300, 200))).not.toMatch(/NaN|undefined/);
       expect(artUrl(theme.art!, 300, 200)).toMatch(/^url\("data:image\/svg\+xml,[^"]+"\)$/);
       expect(importTheme(exportTheme(theme)).art).toEqual(theme.art);
     }
@@ -205,11 +215,11 @@ describe('theme resolution', () => {
   it('rotates through the pool for the current mode', () => {
     const settings = s({
       darkMode: 'light',
-      rotate: { enabled: true, every: 'day', themeIds: ['minimalist', 'matcha', 'ocean', 'graphite'] },
+      rotate: { enabled: true, every: 'day', themeIds: ['mint-soda', 'matcha', 'ocean', 'graphite'] },
     });
     const seen = new Set<string>();
     for (let d = 0; d < 3; d++) seen.add(resolveTheme(settings, [], new Date(2026, 2, 1 + d, 12), false).theme.id);
-    expect(seen).toEqual(new Set(['minimalist', 'matcha', 'ocean'])); // graphite is dark: skipped
+    expect(seen).toEqual(new Set(['mint-soda', 'matcha', 'ocean'])); // graphite is dark: skipped
     expect(rotationIndex('week', new Date(2026, 2, 2, 1), 5)).toBe(rotationIndex('week', new Date(2026, 2, 8, 23), 5));
   });
 

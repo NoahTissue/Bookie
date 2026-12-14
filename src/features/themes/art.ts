@@ -1,7 +1,7 @@
 import { mix } from './contrast';
 import type { ThemeArt } from './types';
 
-export const ART_KINDS = ['mesh', 'synth', 'dunes', 'topo', 'cosmos', 'city', 'reef', 'bloom'] as const;
+export const ART_KINDS = ['mesh', 'synth', 'dunes', 'topo', 'cosmos', 'city', 'reef', 'bloom', 'waves', 'peaks', 'confetti'] as const;
 
 /** Softer colors for pages without a frosted content panel, so text stays readable. */
 export const pageArtColors = (art: ThemeArt, bg: string): string[] => art.colors.map((c) => mix(bg, c, 0.3));
@@ -153,6 +153,53 @@ const SCENES: Record<ThemeArt['kind'], Scene> = {
       const py = rand() * h;
       const r = h * (0.006 + rand() * 0.012);
       out += `<ellipse cx="${px | 0}" cy="${py | 0}" rx="${r.toFixed(1)}" ry="${(r * 0.55).toFixed(1)}" fill="${petal}" transform="rotate(${(rand() * 180) | 0} ${px | 0} ${py | 0})"/>`;
+    }
+    return out;
+  },
+
+  // Rolling sea-glass waves under a pale sun.
+  waves: ([sky, deep, mid, foam], w, h, rand) => {
+    let out = vertical('s', sky!, mix(sky!, mid!, 0.4)) + rect(w, h, 'url(#s)') + circle(w * (0.2 + rand() * 0.6), h * 0.26, h * 0.1, foam!, ' opacity=".9"');
+    for (let i = 0; i < 7; i++) {
+      const y = h * (0.4 + i * 0.09);
+      const amp = h * (0.018 + rand() * 0.022);
+      const len = w / (2.5 + rand() * 2);
+      const x0 = -rand() * len;
+      let d = `M${x0.toFixed(0)} ${y.toFixed(0)}`;
+      for (let x = x0; x < w; x += len) d += `q${(len / 4).toFixed(0)} -${(amp * 2).toFixed(0)} ${(len / 2).toFixed(0)} 0t${(len / 2).toFixed(0)} 0`;
+      out += `<path fill="${mix(mid!, deep!, i / 6)}" stroke="${foam}" stroke-opacity=".55" stroke-width="2" d="${d}V${h}H${x0.toFixed(0)}z"/>`;
+    }
+    return out;
+  },
+
+  // Ridge after ridge, lit by a sunrise.
+  peaks: ([sky, glow, far, near], w, h, rand) => {
+    let out = vertical('s', sky!, glow!) + rect(w, h, 'url(#s)') + circle(w * (0.3 + rand() * 0.4), h * 0.48, h * 0.15, '#FFFFFF', ' opacity=".6"');
+    for (let i = 0; i < 5; i++) {
+      const base = h * (0.46 + i * 0.11);
+      const n = 5 + i * 2;
+      let d = `M0 ${h}V${base.toFixed(0)}`;
+      for (let k = 1; k <= n; k++) d += `L${((w * k) / n).toFixed(0)} ${(base - h * (0.04 + rand() * 0.12) * (k % 2 ? 1 : 0.35)).toFixed(0)}`;
+      out += `<path fill="${mix(far!, near!, i / 4)}" d="${d}V${h}z"/>`;
+    }
+    return out;
+  },
+
+  // Party paper: dots, triangles, squiggles and sprinkles.
+  confetti: ([paper, ...ink], w, h, rand) => {
+    let out = rect(w, h, paper!);
+    const s = Math.max(w, h) * 0.014;
+    for (let i = 0; i < 90; i++) {
+      const x = (rand() * w) | 0;
+      const y = (rand() * h) | 0;
+      const c = ink[i % ink.length];
+      const r = s * (0.6 + rand());
+      const t = ` transform="rotate(${(rand() * 360) | 0} ${x} ${y})"`;
+      const k = i % 4;
+      out += k === 0 ? circle(x, y, r * 0.7, c!)
+        : k === 1 ? `<path fill="${c}"${t} d="M${x} ${(y - r).toFixed(0)}l${r.toFixed(0)} ${(r * 1.7).toFixed(0)}h-${(r * 2).toFixed(0)}z"/>`
+        : k === 2 ? `<path fill="none" stroke="${c}" stroke-width="${(s * 0.45).toFixed(1)}" stroke-linecap="round"${t} d="M${(x - r * 1.5).toFixed(0)} ${y}q${(r * 0.75).toFixed(0)} -${r.toFixed(0)} ${(r * 1.5).toFixed(0)} 0t${(r * 1.5).toFixed(0)} 0"/>`
+        : `<rect x="${x}" y="${y}" width="${(r * 2).toFixed(0)}" height="${(r * 0.6).toFixed(0)}" rx="${(r * 0.3).toFixed(1)}" fill="${c}"${t}/>`;
     }
     return out;
   },

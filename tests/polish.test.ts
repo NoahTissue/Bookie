@@ -152,7 +152,7 @@ describe('course spine on dashboard cards', () => {
 
 describe('dark Canvas grades page', () => {
   const css = buildLmsCss(DEFAULT_DARK, 'canvas');
-  const fill = /background(-color)?:var\(--bk-(page-bg|surface-2)\)/;
+  const fill = /background(-color)?:var\(--bk-(bg|surface-2)\)/;
   const pick = (html: string, target: string) => {
     document.body.innerHTML = html;
     return selectedBy(css, fill, document.querySelector(target)!);

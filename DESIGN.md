@@ -129,9 +129,14 @@ tabular numerals. Sentence case.
 Injected UI is sized in `px` (the LMS owns the root font size).
 
 - Rows 42–44px minimum; body padding 14px; buttons and inputs 38px (small 32px).
-- Drawer 420px wide; popup 420 × 560px; reading pages 960px, week planner 1280px.
-- **Checkbox:** 18px, 6px radius. Presses in on click, springs when ticked, fills with accent.
-- **Tabs:** an accent underline slides to the selected tab.
+- Drawer: a floating 404px sheet, 10px from the window edges, 22px radius; popup 420 × 560px;
+  reading pages 960px, week planner 1280px.
+- **Checkbox:** 20px circle. Presses in on click, springs when ticked, fills with accent.
+- **Tabs and segmented controls:** a raised surface thumb springs to the selected option.
+  Sidebar and popup tabs stack a feature-hued icon over the label.
+- **Order:** Themes first, then class work (To-do, Grades), then More. More holds the extras
+  (focus timer, notes, planner, GPA, breathing, settings) as large borderless tiles with a tinted icon square.
+- **Switches:** iOS-style, accent when on, inside grouped lists (surface, 16px radius, hairlines).
 - **Quick add:** a borderless `+ New To-Do…` row that gets a focus ring when active. Extra
   fields (date, course) appear only once you type.
 - **Progress ring:** 4px stroke, highlight on a hairline track.
@@ -170,11 +175,12 @@ top edge is horizontal; vertical color bars are still banned.
 
 ## 8. Motion and performance
 
-CSS only. Page, card, drawer, and dialog entrances run for 180ms. Settings → Appearance
-offers Slide, Pop, and Off. Tabs use a 260ms spring. Completing tasks can trigger a checkbox bounce,
-ring sweep, or a small sparkle. Motion stops under
-`prefers-reduced-motion`. Budgets: under 150 KB gzipped in total, under 50 KB for the content
-script (`npm run size`).
+CSS first, Web Animations for direction-aware moves (`motion()` in `ui/h.ts`). Springs use
+`--bk-spring` (a `linear()` curve) and exits `--bk-out`. The drawer springs in from the right,
+tab and segmented thumbs slide, buttons and tiles press to ~0.94, theme tiles lift 2px on hover, press to 0.95 and settle with a short, small spring, and the check pops in, Peek scales
+up from 0.94. Settings → Appearance offers Slide, Pop, and Off; Off also stops the drawer and tab
+slides. Motion stops under `prefers-reduced-motion`. Budgets: under 192 KB gzipped in total, under
+72 KB for the content script (`npm run size`).
 
 ## 9. Don't
 
