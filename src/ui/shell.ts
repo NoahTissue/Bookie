@@ -24,6 +24,7 @@ import { renderNotes } from './panels/notes';
 import { disposeThemesPanel, renderThemes } from './panels/themes';
 import { renderToday } from './panels/today';
 import { SHADOW_CSS } from './shadow-css';
+import { BUTTON_EYES, WORDMARK_EYES } from './eyes';
 
 /** Themes first, then class work, then everything else under More. */
 const TABS: { id: TabId; label: string; icon: IconName }[] = [
@@ -35,13 +36,6 @@ const TABS: { id: TabId; label: string; icon: IconName }[] = [
 const SUB = { focus: { title: 'Focus timer', render: renderFocus }, notes: { title: 'Notes', render: renderNotes } } as const;
 type Sub = keyof typeof SUB;
 
-function launcherLogo(): HTMLSpanElement {
-  const logo = h('img', { alt: '', width: 24, height: 24 });
-  // Some LMS pages block extension images with their content security policy.
-  logo.addEventListener('error', () => logo.replaceWith(icon('notebook-pen', 24).firstElementChild!), { once: true });
-  logo.src = browser.runtime.getURL('/icon/48.png');
-  return h('span', { class: 'bk-launcher-logo', 'aria-hidden': 'true' }, logo);
-}
 
 export interface Shell {
   host: HTMLElement;
@@ -122,7 +116,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
         else setOpen(false);
       } },
     h('header', { class: 'drawer-head' },
-      h('img', { class: 'brand', alt: 'Bookie', height: 26, src: browser.runtime.getURL('/wordmark.png') }),
+      h('span', { class: 'brand-lockup' }, h('span', { class: 'brand-eyes', html: WORDMARK_EYES }), h('img', { class: 'brand', alt: 'Bookie', height: 26, src: browser.runtime.getURL('/wordmark.png') })),
       h('span', { class: 'grow' }),
       iconButton('search', isCanvas ? 'Search your classes (Ctrl+K)' : 'Command palette (Ctrl+K)', () => palette.toggle()),
       darkButton,
@@ -137,12 +131,24 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
   );
   const count = h('span', { class: 'bk-launcher-count', 'aria-hidden': 'true', hidden: true });
   const launcher = h('button', { class: 'launcher', type: 'button', 'aria-label': 'Open Bookie', 'aria-controls': drawer.id,
-    'aria-expanded': 'false', onclick: () => setOpen(!open) }, launcherLogo(), h('span', { class: 'bk-launcher-label' }, 'Bookie'), count);
+    'aria-expanded': 'false', onclick: () => setOpen(!open) }, h('span', { class: 'bk-launcher-eyes', 'aria-hidden': 'true', html: BUTTON_EYES }), count);
+
+  // An idle blink every 4 to 8 seconds, so students notice the button. Nothing runs between blinks.
+  let blinkTimer = 0;
+  const idleBlink = () => {
+    blinkTimer = window.setTimeout(() => {
+      if (!launcher.hidden && !document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        launcher.dataset.blink = '';
+        window.setTimeout(() => delete launcher.dataset.blink, 500);
+      }
+      idleBlink();
+    }, 4000 + Math.random() * 4000);
+  };
+  idleBlink();
 
   function updateLauncher(s: Settings) {
     launcher.hidden = open || s.launcherVisibility === 'hidden';
     launcher.dataset.visibility = s.launcherVisibility;
-    launcher.dataset.style = s.launcherStyle;
     updateCount();
   }
 
@@ -372,6 +378,7 @@ export function createShell(opts: { adapter: LmsAdapter; origin: string; engine:
       disposeThemesPanel();
       disposeMorePanel();
       peek.destroy();
+      clearTimeout(blinkTimer);
       offTheme();
       unregister();
       document.fonts.delete(font);

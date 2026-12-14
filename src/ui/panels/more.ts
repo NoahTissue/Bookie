@@ -1,4 +1,4 @@
-import { focusItem, LAUNCHER_STYLES, LAUNCHER_VISIBILITY, patchSettings, type FocusState, type Settings } from '../../core/storage';
+import { focusItem, LAUNCHER_VISIBILITY, patchSettings, type FocusState, type Settings } from '../../core/storage';
 import { openBreathing } from '../../features/focus/breathing';
 import { formatClock, remainingMs } from '../../features/focus/pomodoro';
 import type { UiCtx } from '../context';
@@ -40,9 +40,7 @@ function launcherSettings(s: Settings): HTMLElement {
     h('h3', { class: 'eyebrow' }, 'Bookie button'),
     h('div', { class: 'group' },
       select('Visibility', LAUNCHER_VISIBILITY, s.launcherVisibility, (launcherVisibility) =>
-        void patchSettings({ launcherVisibility: launcherVisibility as Settings['launcherVisibility'] })),
-      select('Style', LAUNCHER_STYLES, s.launcherStyle, (launcherStyle) =>
-        void patchSettings({ launcherStyle: launcherStyle as Settings['launcherStyle'] }))),
+        void patchSettings({ launcherVisibility: launcherVisibility as Settings['launcherVisibility'] }))),
     s.launcherVisibility === 'hidden'
       ? h('p', { class: 'sw-hint', style: 'margin:8px 4px 0' }, 'Press Ctrl+K or ⌘K and choose Open Bookie sidebar.') : null);
 }

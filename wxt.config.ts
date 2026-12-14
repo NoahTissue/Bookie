@@ -52,7 +52,7 @@ export default defineConfig({
       default_icon: { 16: 'icon/16.png', 32: 'icon/32.png' },
     },
     web_accessible_resources: [{
-      resources: ['icon/48.png', 'wordmark.png', 'parkinsans-bookie.woff2'],
+      resources: ['wordmark.png', 'parkinsans-bookie.woff2'],
       matches: ['https://*/*'],
       use_dynamic_url: true,
     }],

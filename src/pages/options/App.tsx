@@ -5,8 +5,8 @@ import { addCustomDomain, removeCustomDomain } from '../../core/domains';
 import { idbList, idbPut, type Deck, type Note } from '../../core/idb';
 import { cleanDeck, cleanNote, validateDeck, validateNote } from '../../core/messages';
 import {
-  customDomainsItem, deleteCustomTheme, LAUNCHER_STYLES, LAUNCHER_VISIBILITY, lmsAccessItem, MOTION_STYLES,
-  patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type Settings,
+  APP_ICONS, appIconPath, customDomainsItem, deleteCustomTheme, LAUNCHER_VISIBILITY, lmsAccessItem, MOTION_STYLES,
+  patchSettings, saveCustomTheme, snapshotsItem, themeHistoryItem, type AppIcon, type Settings,
 } from '../../core/storage';
 import type { Platform } from '../../core/types';
 import { clamp, uid } from '../../core/util';
@@ -98,6 +98,7 @@ function Appearance({ s, custom }: { s: Settings; custom: Theme[] }) {
         </div>
       </Section>
 
+      <AppIconPicker value={s.appIcon} />
       <LauncherSettings settings={s} />
 
       <Section title="Motion" description="Choose how Bookie pages and cards appear. Your system’s reduced-motion preference takes priority.">
@@ -150,18 +151,29 @@ function Appearance({ s, custom }: { s: Settings; custom: Theme[] }) {
   );
 }
 
+function AppIconPicker({ value }: { value: AppIcon }) {
+  return (
+    <Section title="App icon" description="Shown in your browser’s toolbar.">
+      <div class="flex flex-wrap gap-3" role="radiogroup" aria-label="App icon">
+        {(Object.keys(APP_ICONS) as AppIcon[]).map((id) => (
+          <label key={id} class={`flex w-28 cursor-pointer flex-col items-center gap-2 rounded-xl border-2 p-3 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-bk-accent ${value === id ? 'border-bk-accent bg-bk-surface-2' : 'border-bk-border'}`}>
+            <input class="sr-only" type="radio" name="app-icon" checked={value === id} onChange={() => void patchSettings({ appIcon: id })} />
+            <img src={appIconPath(id, 128)} alt="" width={64} height={64} />
+            <span class="text-sm font-medium">{APP_ICONS[id]}</span>
+          </label>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function LauncherSettings({ settings: s }: { settings: Settings }) {
   return (
     <Section title="Bookie button">
-      <div class="grid max-w-sm gap-3 sm:grid-cols-2">
+      <div class="grid max-w-[200px] gap-3">
         <Field label="Visibility">
           <select class="select" value={s.launcherVisibility} onChange={(e) => void patchSettings({ launcherVisibility: e.currentTarget.value as Settings['launcherVisibility'] })}>
             {Object.entries(LAUNCHER_VISIBILITY).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </Field>
-        <Field label="Style">
-          <select class="select" value={s.launcherStyle} onChange={(e) => void patchSettings({ launcherStyle: e.currentTarget.value as Settings['launcherStyle'] })}>
-            {Object.entries(LAUNCHER_STYLES).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
         </Field>
       </div>

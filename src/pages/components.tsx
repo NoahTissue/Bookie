@@ -10,14 +10,21 @@ import { courseSlot, slotStyle } from '../features/themes/course-colors';
 import { LAYOUT_CHOICES, LAYOUT_TOGGLES, swatches } from '../features/themes/layout';
 import type { Theme, ThemeMode } from '../features/themes/types';
 import { ICONS, PAGE_ICONS, svgIcon, type IconName } from '../ui/icons';
+import { WORDMARK_EYES } from '../ui/eyes';
 import { createThemePreview } from '../ui/theme-preview';
 
 export function Icon({ name, size = 16, label, class: cls }: { name: IconName; size?: number; label?: string; class?: string }) {
   return <span class={`inline-flex shrink-0 ${cls ?? ''}`} dangerouslySetInnerHTML={{ __html: svgIcon({ ...ICONS, ...PAGE_ICONS }[name], size, label) }} />;
 }
 
-export function BookieLogo() {
-  return <img class="h-7 w-auto shrink-0" src="/wordmark.png" alt="Bookie" />;
+/** The eyes from the app icon beside the wordmark, sitting on its baseline. */
+export function BookieLogo({ size = 28 }: { size?: number }) {
+  return (
+    <span class="inline-flex shrink-0 items-end gap-1.5">
+      <span class="block shrink-0 [&_svg]:block [&_svg]:h-auto [&_svg]:w-full" style={{ width: `${Math.round(size * 30 / 26)}px`, paddingBottom: `${Math.round(size * 3 / 26)}px` }} dangerouslySetInnerHTML={{ __html: WORDMARK_EYES }} />
+      <img src="/wordmark.png" alt="Bookie" class="w-auto shrink-0" style={{ height: `${size}px` }} />
+    </span>
+  );
 }
 
 export function Ring({ ratio, size = 56, stroke = 6, label, celebrate }: { ratio: number; size?: number; stroke?: number; label: string; celebrate?: boolean }) {

@@ -3,7 +3,7 @@ import { syncRegisteredScripts } from '../core/domains';
 import { idbDelete, idbList, idbPut } from '../core/idb';
 import { cleanDeck, cleanNote, validateMsg, type Msg } from '../core/messages';
 import { LMS_SURFACES } from '../core/matches';
-import { customDomainsItem, focusItem, getSettings, type FocusState } from '../core/storage';
+import { appIconPath, customDomainsItem, focusItem, getSettings, settingsItem, type FocusState } from '../core/storage';
 import { advance, PHASE_LABEL, remainingMs } from '../features/focus/pomodoro';
 
 const CONTENT_SCRIPT = 'content-scripts/lms.js';
@@ -23,6 +23,7 @@ export default defineBackground(() => {
   browser.permissions.onRemoved.addListener(() => void syncCustomDomains());
   customDomainsItem.watch(() => void syncCustomDomains());
   focusItem.watch((st) => void scheduleFocus(st));
+  settingsItem.watch((s, old) => { if (s?.appIcon !== old?.appIcon) void applyAppIcon(); });
 
   browser.alarms.onAlarm.addListener((alarm) => {
     if (alarm.name === END) void onPhaseEnd();
@@ -42,6 +43,7 @@ export default defineBackground(() => {
 async function init() {
   await syncCustomDomains().catch(() => undefined);
   await browser.action.setBadgeBackgroundColor({ color: '#2563EB' });
+  await applyAppIcon();
   await scheduleFocus(await focusItem.getValue());
 }
 
@@ -63,6 +65,13 @@ async function handle(msg: Msg): Promise<unknown> {
       return null;
     }
   }
+}
+
+/** The toolbar icon the user picked. Chrome forgets setIcon on restart, so init() runs this again. */
+async function applyAppIcon() {
+  const { appIcon } = await getSettings();
+  const path = (size: 16 | 32) => appIconPath(appIcon, size).slice(1);
+  await browser.action.setIcon({ path: { 16: path(16), 32: path(32) } }).catch(() => undefined);
 }
 
 /** Alarms exist only while a timer runs: nothing wakes the worker otherwise. */
@@ -98,7 +107,7 @@ async function onPhaseEnd() {
     const done = st.phase === 'work';
     await browser.notifications.create(`bookie-${Date.now()}`, {
       type: 'basic',
-      iconUrl: browser.runtime.getURL('/icon/128.png'),
+      iconUrl: browser.runtime.getURL(appIconPath(s.appIcon, 128) as '/icon/128.png'),
       title: done ? 'Focus session done' : 'Break’s over',
       message: done
         ? `Take a ${next.phase === 'long' ? `${s.focus.long}-minute long` : `${s.focus.short}-minute`} break.`

@@ -60,9 +60,15 @@ describe('stored settings', () => {
   });
 
   it('keeps the Bookie button hidden for users who already turned it off', () => {
-    expect(mergeSettings({ showSidebarLauncher: false, launcherStyle: 'icon', launcherSize: 'compact' })).toMatchObject({
-      launcherVisibility: 'hidden', launcherStyle: 'icon',
-    });
+    const merged = mergeSettings({ showSidebarLauncher: false, launcherStyle: 'icon', launcherSize: 'compact' });
+    expect(merged).toMatchObject({ launcherVisibility: 'hidden' });
+    expect(merged).not.toHaveProperty('launcherStyle');
     expect(mergeSettings({ showSidebarLauncher: false, launcherVisibility: 'hover' }).launcherVisibility).toBe('hover');
+  });
+
+  it('keeps a valid app icon choice and falls back to Halftone', () => {
+    expect(mergeSettings({ appIcon: 'peek' }).appIcon).toBe('peek');
+    expect(mergeSettings({}).appIcon).toBe('halftone');
+    expect(mergeSettings({ appIcon: 'old-book' as never }).appIcon).toBe('halftone');
   });
 });
